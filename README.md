@@ -15,7 +15,7 @@ Two applications on one backend:
 |---|---|---|
 | ![Report with revenue, VAT and stock movement](Docs/screenshots/manager-reports.jpg) | <img src="Docs/screenshots/picker-orders.jpg" width="240" alt="Picker's order list on a phone"> | <img src="Docs/screenshots/picker-order.jpg" width="240" alt="Order lines ready to pick"> |
 
-*The interface is in Georgian (with English available); the data shown is a generated demo warehouse.*
+*The interface is available in English and Georgian. Product and customer names come from 1C in Georgian; all data shown is a generated demo warehouse.*
 
 ## Highlights
 
