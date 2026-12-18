@@ -1,0 +1,8 @@
+# Docker and Caddy read these on Linux. A Windows checkout that converts them
+# to CRLF leaves stray carriage returns inside the shell block in
+# docker-compose.yml, and the container exits on a command that is plainly there.
+Dockerfile text eol=lf
+.dockerignore text eol=lf
+docker-compose.yml text eol=lf
+docker/Caddyfile text eol=lf
+*.sh text eol=lf

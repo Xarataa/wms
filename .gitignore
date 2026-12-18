@@ -1,0 +1,12 @@
+# Editor and OS noise
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+
+# Node dependencies live in every workspace folder
+node_modules/
+
+# Excel's lock file, written while a workbook is open. Committed once by
+# accident, from the reviewer having the vocabulary sheet open at the time.
+~$*

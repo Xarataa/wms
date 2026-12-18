@@ -1,0 +1,200 @@
+# The whole WMS in four containers. Doc 02 §11 in miniature.
+#
+#   docker compose up --build      start it (first run builds the images)
+#   docker compose down            stop it, keep the data
+#   docker compose down -v         stop it and DELETE the database and photos
+#
+# Then open http://localhost/ for the picker and http://localhost/manager/ for
+# the manager. One address for both, and for the API — which is the point, and
+# what makes the barcode camera and the login cookie work the same way they will
+# in production.
+#
+# **A fresh machine can be signed in to.** The API container migrates, creates
+# the first manager account, and seeds a demonstration warehouse before gunicorn
+# starts — see docker/api-entrypoint.sh. It used to only migrate, which left a
+# login screen with no valid password in existence and nothing on screen to say
+# so; the failure looked exactly like a broken build.
+#
+#   Manager   http://localhost/manager/   admin / change-me-2026
+#   Picker    http://localhost/           gio / change-me-2026   (and seven others)
+#   Admin     http://localhost/admin/     admin / change-me-2026
+#
+# All of them must change that password at first sign-in. Set WMS_ADMIN_PASSWORD
+# to start with your own instead, and WMS_SEED=none for a machine that is about
+# to receive real data from 1C.
+
+name: wms
+
+services:
+  # PostgreSQL, which replaced SQLite when this stopped being one laptop.
+  #
+  # SQLite was the right call for a single machine and doc 02 §3.1 argued it
+  # carefully: WAL plus `transaction_mode = IMMEDIATE` makes concurrent claims
+  # queue rather than fail. What it cannot do is be reached by two machines, and
+  # a warehouse with eight phones on it is not one laptop. The backend still
+  # runs on SQLite — `manage.py` on a developer's machine and the 932-test suite
+  # both do, and doc 02 §10 requires the concurrency tests to keep doing it.
+  # Which engine is in use is chosen by DATABASE_ENGINE and never inferred.
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: wms
+      POSTGRES_USER: wms
+      # Fine here and nowhere else: this container publishes no port, so the
+      # only thing that can reach it is another container on this private
+      # network. deploy/wms.env.example is where a real password goes.
+      POSTGRES_PASSWORD: wms
+    volumes:
+      - wms-db:/var/lib/postgresql/data
+    # The API's `depends_on` waits for this, not merely for the container to
+    # exist. PostgreSQL accepts no connections for a second or two after start,
+    # and without this the first `migrate` of a cold boot raced it and lost —
+    # intermittently, which is the worst way to meet a bug.
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U wms -d wms"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+      start_period: 10s
+    restart: unless-stopped
+
+  # gunicorn, three sync workers — the same shape as deploy/wms.service. Async
+  # workers would let one process hold several write transactions at once.
+  api:
+    build: ./Backend
+    environment:
+      DJANGO_SETTINGS_MODULE: config.settings.dev
+      DEBUG: "true"
+
+      # Read rather than inferred, and an unrecognised value raises instead of
+      # falling back — a typo that quietly reverted to SQLite would produce a
+      # container writing to a file inside itself, working perfectly, and losing
+      # everything on the next rebuild.
+      DATABASE_ENGINE: postgres
+      POSTGRES_DB: wms
+      POSTGRES_USER: wms
+      POSTGRES_PASSWORD: wms
+      POSTGRES_HOST: db
+      POSTGRES_PORT: "5432"
+
+      # The database moved to its own container; these did not. Photos, the fake
+      # 1C's state and the backups still live under /data, which is a Docker
+      # volume, or they vanish on the next rebuild.
+      MEDIA_ROOT: /data/media
+      FAKE_ONEC_STATE_PATH: /data/fake_1c.json
+
+      # The admin's stylesheet, on a volume the web container can read. Not
+      # inside /app: that is bind-mounted from the checkout, and collectstatic
+      # would drop a build artefact into somebody's working tree on every start.
+      STATIC_ROOT: /static
+
+      # The first account, so an empty database can be signed in to at all.
+      # Change the password here and it is used from the first start; change it
+      # later and nothing happens, because bootstrap_admin never overwrites a
+      # password somebody may already have replaced.
+      WMS_ADMIN_USERNAME: "${WMS_ADMIN_USERNAME:-admin}"
+      WMS_ADMIN_PASSWORD: "${WMS_ADMIN_PASSWORD:-change-me-2026}"
+
+      # demo | accounts | none — docker/api-entrypoint.sh explains each.
+      WMS_SEED: "${WMS_SEED:-demo}"
+
+      # Acceptable here and nowhere else. This container is not reachable from
+      # outside your machine — only Caddy talks to it — so the host header is
+      # not a control worth spending a configuration edit on every time you test
+      # from a phone or a tunnel. deploy/wms.env.example names real hosts.
+      ALLOWED_HOSTS: "*"
+
+      # Django checks the browser's Origin against this on every POST. Same-origin
+      # http://localhost needs nothing more; give a public URL a second entry:
+      #   WMS_PUBLIC_ORIGIN=https://something.trycloudflare.com docker compose up
+      CSRF_TRUSTED_ORIGINS: "http://localhost,http://127.0.0.1,${WMS_PUBLIC_ORIGIN:-http://localhost}"
+      CORS_ALLOWED_ORIGINS: "http://localhost,${WMS_PUBLIC_ORIGIN:-http://localhost}"
+
+      # Doc 02 §6: the fake 1C, chosen out loud. It reports invented stock
+      # levels that look entirely plausible, so it must never be the default
+      # nobody picked.
+      ONEC_ADAPTER: fake
+
+      LOG_FORMAT: plain
+      LOG_LEVEL: INFO
+    volumes:
+      # The source, live. Edit a Python file on Windows and gunicorn's --reload
+      # restarts the workers — no rebuild. The virtualenv is at /opt/venv, not
+      # inside /app, so this mount cannot hide it.
+      - ./Backend:/app
+      - wms-data:/data
+      - wms-static:/static
+      # Mounted rather than baked into the image for the same reason as the
+      # Caddyfile below: it is this repository's file, and Backend/ is a
+      # submodule that knows nothing about how it is orchestrated.
+      - ./docker/api-entrypoint.sh:/entrypoint.sh:ro
+    # `sh /entrypoint.sh`, not `/entrypoint.sh`. A bind mount carries the host's
+    # file mode, and a Windows checkout has no execute bit to carry — so
+    # executing it directly fails with "permission denied" on a script that is
+    # plainly there. Naming the interpreter sidesteps the question.
+    command: ["sh", "/entrypoint.sh"]
+    depends_on:
+      db:
+        condition: service_healthy
+    expose:
+      - "8000"
+    restart: unless-stopped
+
+  # The WMS's own work towards 1C — deploy/wms-1c.service in production: sends
+  # events (the 1C brief's §6) and fetches barcodes for new orders. Here 1C is
+  # the fake, which accepts every event and keeps the last few in
+  # /data/fake_1c.json. **One of these, never scaled**: two would hand 1C the
+  # same batch of events twice.
+  onec-sync:
+    build: ./Backend
+    environment:
+      DJANGO_SETTINGS_MODULE: config.settings.dev
+      DATABASE_ENGINE: postgres
+      POSTGRES_DB: wms
+      POSTGRES_USER: wms
+      POSTGRES_PASSWORD: wms
+      POSTGRES_HOST: db
+      POSTGRES_PORT: "5432"
+      FAKE_ONEC_STATE_PATH: /data/fake_1c.json
+      ONEC_ADAPTER: fake
+      LOG_FORMAT: plain
+      LOG_LEVEL: INFO
+    volumes:
+      - ./Backend:/app
+      - wms-data:/data
+    # A pass that finds the table missing — the api container is still
+    # migrating on a first start — is logged and retried two seconds later.
+    command: ["python", "manage.py", "sync_1c", "--loop", "--interval", "2"]
+    depends_on:
+      db:
+        condition: service_healthy
+      api:
+        condition: service_started
+    restart: unless-stopped
+
+  # Caddy: serves both built frontends and passes /api/* through to gunicorn.
+  # The only container with a door to the outside.
+  web:
+    build: ./Frontend
+    volumes:
+      - ./docker/Caddyfile:/etc/caddy/Caddyfile:ro
+      # Read-only: Caddy serves the admin's CSS, and has no business writing to
+      # the directory another container collects it into. The same arrangement
+      # as production, where Caddy and Django share a disk (deploy/Caddyfile).
+      - wms-static:/srv/static:ro
+    ports:
+      - "${WMS_PORT:-80}:80"
+    depends_on:
+      - api
+    restart: unless-stopped
+
+volumes:
+  # PostgreSQL's data directory. Separate from wms-data on purpose: `docker
+  # compose down -v` takes both, but a database that needs to be rebuilt from
+  # scratch should not also cost you the flawed-goods photos.
+  wms-db:
+  # Photos, backups, and the fake 1C's state. A named volume, on your local SSD.
+  wms-data:
+  # `collectstatic` output — written by api, read by web. Rebuilt on every
+  # start, so there is nothing in here worth keeping across a `down -v`.
+  wms-static:

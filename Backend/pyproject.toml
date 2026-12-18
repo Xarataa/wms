@@ -1,0 +1,57 @@
+[project]
+name = "wms"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+requires-python = ">=3.13"
+dependencies = [
+    "argon2-cffi>=25.1.0",
+    "django>=5.2,<6.0",
+    "django-cors-headers>=4.9.0",
+    "djangorestframework>=3.15",
+    "drf-spectacular>=0.30.0",
+    "gunicorn>=26.1.0",
+    "openpyxl>=3.1.5",
+    "pillow>=12.3.0",
+    # The Docker stack and any shared machine run PostgreSQL; `manage.py` on a
+    # laptop and the test suite stay on SQLite. `[binary]` ships libpq inside the
+    # wheel, so neither the image nor a laptop needs a system PostgreSQL install.
+    "psycopg[binary]>=3.2",
+    "python-dotenv>=1.2.3",
+    "requests>=2.34.2",
+    "weasyprint>=69.0",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=9.1.1",
+    "pytest-cov>=7.1.0",
+    "pytest-django>=4.14.0",
+    "ruff>=0.16.3",
+]
+
+[tool.pytest.ini_options]
+DJANGO_SETTINGS_MODULE = "config.settings.dev"
+python_files = ["test_*.py"]
+testpaths = ["tests"]
+# Doc 02 §10: the concurrency tests must run against a real SQLite file, never
+# `:memory:`, because in-memory SQLite does not reproduce the locking behaviour
+# the whole BR-01/BR-40 argument rests on. `tests/conftest.py` names that file
+# per process; `test_the_test_database_is_a_real_file_not_memory` guards it.
+#
+# `--reuse-db` was here and is gone. Once the name carries the process id there
+# is nothing to reuse — a new run is a new name — so the flag would have sat
+# here claiming a behaviour it no longer had. Building the database costs about
+# two seconds against a suite that runs for ninety, and letting pytest-django
+# create it is also what makes it destroy it afterwards.
+addopts = "-q"
+
+[tool.ruff]
+line-length = 100
+target-version = "py313"
+# Migrations are Django's output, not hand-written code.
+extend-exclude = ["*/migrations/*"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]
+ignore = ["B008"]

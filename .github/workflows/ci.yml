@@ -1,0 +1,142 @@
+# The checks doc 06 §12 already asks a new session to run by hand.
+#
+# Every one of these existed before this file did — the backend suite, the two
+# frontend ones, two typecheckers, the contract freshness check and the lint.
+# What did not exist was anything running them, which is doc 08 §3.6's "a CI
+# check that ka.json and en.json stay key-for-key": that test has been in
+# `i18n.test.ts` since the file was written, and nothing has ever run it except
+# a person remembering to.
+#
+# Three jobs rather than one, because they fail for different reasons and the
+# failure should say which. The contract job needs both toolchains and is the
+# slowest, so it runs alongside rather than behind the other two.
+
+name: CI
+
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+
+# A second push to the same branch makes the first run irrelevant.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend:
+    name: Backend
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: Backend
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+
+      # `.python-version` pins 3.13 and `uv` reads it, so the version lives in
+      # one place rather than being repeated here and drifting.
+      - run: uv sync --frozen
+
+      # Doc 06 §12: migrate before pytest. `--reuse-db` is in `addopts`, so a
+      # database that does not exist yet is a confusing failure rather than an
+      # obvious one.
+      - run: uv run manage.py migrate
+
+      # `--tb=short` rather than the bare command: `-q` is in `addopts`, so a
+      # failure in CI would otherwise print a dot and a count and nothing about
+      # what broke.
+      #
+      # **Not in random order, though doc 06 §4 says the suite passes in it.**
+      # `pytest-randomly` is not among the dependencies, so nothing has checked
+      # that in a while. Adding it is a separate change with its own failures to
+      # read; claiming it here would be the comment-that-lies this repo keeps
+      # finding.
+      - run: uv run pytest --tb=short
+
+  frontend:
+    name: Frontend
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: Frontend
+    steps:
+      - uses: actions/checkout@v5
+
+      # `packageManager` lives in `Frontend/package.json`, not at the repo
+      # root, so the action has to be pointed at it or it pins nothing.
+      - uses: pnpm/action-setup@v4
+        with:
+          package_json_file: Frontend/package.json
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: Frontend/pnpm-lock.yaml
+
+      - run: pnpm install --frozen-lockfile
+
+      # The design-token rules, doc 08 §3.6. This is the job that stops a
+      # seventh card shell: `shared/eslint-design-rules.mjs` bans the stock
+      # Tailwind sizes, radii and control heights outside `shared/src/ui/`.
+      - run: pnpm lint
+
+      # Includes the key-for-key check between `ka.json` and `en.json`, the
+      # blank-string check, and the one that catches a Georgian value still
+      # holding English. Doc 08 §3.6.
+      - run: pnpm test
+
+      # **Before `typecheck`, not after.** Next.js writes the types a route
+      # file leans on — `LayoutProps` among them — into `.next/types` during
+      # the build, and a fresh checkout has none, so `tsc` first failed on
+      # "Cannot find name 'LayoutProps'" for a reason that was never the code.
+      - run: pnpm build
+
+      # `typecheck` is `tsc` over all three packages. It is what catches a
+      # translation key used in code and present in neither language file —
+      # `MessageKey` is `keyof typeof ka`, so a missing key is a build error.
+      - run: pnpm typecheck
+
+  contract:
+    name: Contract — types match the backend
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      # Both toolchains: `types:check` re-derives `openapi.yml` and `api.d.ts`
+      # from Django and diffs them against what is committed, so it needs the
+      # backend to run and Node to regenerate.
+      - name: Install uv
+        uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+
+      - run: uv sync --frozen
+        working-directory: Backend
+
+      # `packageManager` lives in `Frontend/package.json`, not at the repo
+      # root, so the action has to be pointed at it or it pins nothing.
+      - uses: pnpm/action-setup@v4
+        with:
+          package_json_file: Frontend/package.json
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: Frontend/pnpm-lock.yaml
+
+      - run: pnpm install --frozen-lockfile
+        working-directory: Frontend
+
+      # Doc 05 §1: a field renamed on the server must break the frontend build,
+      # not fail silently at runtime in an aisle. This is the thing that makes
+      # that true — and doc 06 §12 notes it had never been run at all until
+      # somebody thought to, and failed on a line from the initial commit.
+      - run: pnpm types:check
+        working-directory: Frontend

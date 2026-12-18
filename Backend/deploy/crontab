@@ -1,0 +1,41 @@
+# Background jobs. Doc 02 §7 — cron and management commands, no Celery, no
+# Redis, no broker. Every command here is idempotent and safe to run twice.
+#
+#   sudo crontab -u wms deploy/crontab
+#   sudo crontab -u wms -l
+#
+# `LOG_FILE` is set per line rather than once at the top, because each cron run
+# is a single process and can therefore rotate its own file safely. gunicorn
+# must not do this — see `config/logging.py`.
+
+SHELL=/bin/bash
+PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+MAILTO=""
+
+WMS=/srv/wms/Backend
+PY=/srv/wms/Backend/.venv/bin/python
+ENV=DJANGO_SETTINGS_MODULE=config.settings.prod LOG_FILE=/srv/wms/log/jobs.json LOG_FORMAT=json
+
+# risk R-9: an outbox event 1C has not collected in OUTBOX_STALLED_MINUTES is
+# flagged, and a manager is alerted at OUTBOX_ALERT_MINUTES. Every minute,
+# because "1C stopped collecting" is the failure nobody notices on their own.
+* * * * * cd $WMS && set -a && . /etc/wms/wms.env && set +a && $ENV $PY manage.py flag_stalled_outbox
+
+# BR-65: ask 1C for its open orders and settle any disagreement. Every 30 min.
+*/30 * * * * cd $WMS && set -a && . /etc/wms/wms.env && set +a && $ENV $PY manage.py reconcile_orders
+
+# Django's own session table cleanup. Hourly.
+17 * * * * cd $WMS && set -a && . /etc/wms/wms.env && set +a && $ENV $PY manage.py clearsessions
+
+# Doc 03 §11: VACUUM INTO a consistent snapshot, gzip it, export the catalogue,
+# rotate at 30 days. `--verify` opens the copy and reads from it before
+# reporting success — doc 02 §11, an untested backup is not a backup.
+0 2 * * * cd $WMS && set -a && . /etc/wms/wms.env && set +a && $ENV $PY manage.py backup_database --verify
+
+# Off-box copy, immediately after the snapshot exists. A backup on the same
+# disk as the database protects against exactly one failure — the one that
+# never happens.
+30 2 * * * /srv/wms/Backend/deploy/backup-offsite.sh
+
+# BR-79: flawed-goods photos are deleted 14 days after the item is resolved.
+0 3 * * * cd $WMS && set -a && . /etc/wms/wms.env && set +a && $ENV $PY manage.py purge_photos

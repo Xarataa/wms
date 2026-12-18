@@ -1,0 +1,68 @@
+# systemd unit for the WMS API. Doc 02 §11.
+#
+#   sudo cp deploy/wms.service /etc/systemd/system/wms.service
+#   sudo systemctl daemon-reload
+#   sudo systemctl enable --now wms
+#   systemctl status wms
+#   journalctl -u wms -f
+#
+# Three things here are load-bearing, not taste:
+#
+#  1. `--workers 3` with **sync** workers. Doc 02 §11. Async workers would let
+#     one process hold several SQLite write transactions at once, which is the
+#     one thing WAL + IMMEDIATE does not save you from.
+#  2. `--bind 127.0.0.1:8000`. Caddy is the only thing that should reach
+#     gunicorn; binding 0.0.0.0 here would publish the app on plain HTTP
+#     alongside the HTTPS Caddy serves, and browsers would happily use it.
+#  3. No `LOG_FILE`. Three workers rotating one file lose lines — see
+#     `config/logging.py`. JSON goes to stdout, journald keeps 14 days
+#     (`deploy/journald-wms.conf`).
+
+[Unit]
+Description=the WMS API (gunicorn)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=notify
+User=wms
+Group=wms
+WorkingDirectory=/srv/wms/Backend
+
+# Secrets live here, root-owned, mode 0600. Never in the unit file: systemd
+# unit files are world-readable and `systemctl show` prints Environment= lines.
+EnvironmentFile=/etc/wms/wms.env
+Environment=DJANGO_SETTINGS_MODULE=config.settings.prod
+Environment=PYTHONUNBUFFERED=1
+
+# Superuser before gunicorn. An interactive staff-user command was a closed
+# loop: admin needs a staff user, and creating one needed a shell on a box
+# that nobody had signed into yet. `bootstrap_admin` is idempotent and never
+# resets an existing password.
+ExecStartPre=/srv/wms/Backend/.venv/bin/python manage.py migrate --noinput
+ExecStartPre=/srv/wms/Backend/.venv/bin/python manage.py bootstrap_admin
+
+ExecStart=/srv/wms/Backend/.venv/bin/gunicorn config.wsgi:application \
+    --workers 3 \
+    --worker-class sync \
+    --bind 127.0.0.1:8000 \
+    --timeout 60 \
+    --graceful-timeout 30 \
+    --access-logfile - \
+    --error-logfile -
+
+ExecReload=/bin/kill -s HUP $MAINPID
+Restart=on-failure
+RestartSec=5
+
+# Hardening. `ReadWritePaths` is the short list of everything SQLite and the
+# photos need to touch — including the directory holding the database, because
+# WAL creates `-wal` and `-shm` siblings next to the file.
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/srv/wms/data /srv/wms/media /srv/wms/backups /srv/wms/log
+
+[Install]
+WantedBy=multi-user.target

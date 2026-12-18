@@ -1,0 +1,11 @@
+packages:
+  - shared
+  - picker
+  - manager
+
+# Both need a postinstall to place a native binary, and both are pulled in by
+# tooling we chose: esbuild is what vitest runs tests through, unrs-resolver is
+# how eslint-config-next resolves imports. Neither works without it.
+allowBuilds:
+  esbuild: true
+  unrs-resolver: true

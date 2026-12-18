@@ -1,0 +1,50 @@
+# systemd unit for the WMS's own work towards 1C. BR-37, BR-62.
+#
+#   sudo cp deploy/wms-1c.service /etc/systemd/system/wms-1c.service
+#   sudo systemctl daemon-reload
+#   sudo systemctl enable --now wms-1c
+#   journalctl -u wms-1c -f
+#
+# Every two seconds it sends 1C the events it has not accepted yet
+# (`POST {ONEC_BASE_URL}/events` — 1C polls nothing) and asks 1C for the
+# barcodes of products on new orders (`POST {ONEC_BASE_URL}/barcodes`). It
+# backs off while 1C is not answering.
+#
+# Two things here are load-bearing:
+#
+#  1. **One instance, never more.** Two of these would both take the same oldest
+#     batch, and 1C would receive it twice and possibly out of order. A plain
+#     unit, no template, no `--workers`.
+#  2. `After=wms.service`. That unit runs `migrate` before it starts, and this
+#     one reads the same tables — starting first on a fresh deploy would read a
+#     schema one migration behind.
+
+[Unit]
+Description=the WMS sync with 1C (events out, barcodes in)
+After=network-online.target wms.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=wms
+Group=wms
+WorkingDirectory=/srv/wms/Backend
+
+EnvironmentFile=/etc/wms/wms.env
+Environment=DJANGO_SETTINGS_MODULE=config.settings.prod
+Environment=PYTHONUNBUFFERED=1
+
+ExecStart=/srv/wms/Backend/.venv/bin/python manage.py sync_1c --loop --interval 2
+
+# The command finishes the pass in hand on SIGTERM, then exits.
+Restart=always
+RestartSec=5
+
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/srv/wms/data /srv/wms/media /srv/wms/backups /srv/wms/log
+
+[Install]
+WantedBy=multi-user.target

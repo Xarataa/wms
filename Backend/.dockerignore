@@ -1,0 +1,16 @@
+# Everything the image must not carry.
+#
+# The database, the photos and the backups live in a Docker volume mounted at
+# /data — never inside the image. Copying them in would bake one moment of the
+# warehouse's data into every build and hide the volume behind it.
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+*.sqlite3
+*.sqlite3-wal
+*.sqlite3-shm
+media/
+backups/
+.env

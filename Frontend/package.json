@@ -1,0 +1,20 @@
+{
+  "name": "wms-frontend",
+  "private": true,
+  "description": "WMS — picker PWA and manager desktop web. Doc 05.",
+  "scripts": {
+    "dev:picker": "node -e \"console.log('  Picker:  http://localhost:3000')\" && pnpm --filter picker dev",
+    "dev:manager": "node -e \"console.log('  Manager:  http://localhost:3001/manager/  (NOT localhost:3001 - the app lives under /manager/)')\" && pnpm --filter manager dev",
+    "build": "pnpm --filter picker build && pnpm --filter manager build",
+    "lint": "pnpm --recursive lint",
+    "typecheck": "pnpm --recursive typecheck",
+    "test": "pnpm --filter @wms/shared test && pnpm --filter picker test",
+    "types:generate": "pnpm --filter @wms/shared types:generate",
+    "types:check": "pnpm --filter @wms/shared types:check",
+    "types:sync": "pnpm --filter @wms/shared types:sync"
+  },
+  "engines": {
+    "node": ">=20.9.0"
+  },
+  "packageManager": "pnpm@11.22.0"
+}

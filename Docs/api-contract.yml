@@ -1,0 +1,3365 @@
+openapi: 3.0.3
+info:
+  title: the client API
+  version: 2.0.0
+paths:
+  /api/1c/reconcile/open-orders:
+    get:
+      operationId: 1c_reconcile_open_orders_retrieve
+      description: |-
+        GET /1c/reconcile/open-orders — BR-65.
+
+        Webhooks lose messages silently, and nothing polls the inbound side, so
+        without this nothing would notice (risk R-9).
+      tags:
+      - 1c
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OpenOrders'
+          description: ''
+  /api/1c/reconcile/resync:
+    post:
+      operationId: 1c_reconcile_resync_create
+      description: POST /1c/reconcile/resync — 1C asks the WMS to re-pull one order
+        (BR-65).
+      tags:
+      - 1c
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ResyncRequestRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ResyncRequestRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ResyncRequestRequest'
+        required: true
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Resync'
+          description: ''
+  /api/1c/webhook:
+    post:
+      operationId: 1c_webhook_create
+      description: |-
+        POST /1c/webhook — BR-62, BR-63, BR-64, BR-81.
+
+        Insert into the inbox first, then process. A key that has already been
+        applied successfully means 1C is replaying, so answer 200 and do nothing;
+        one whose earlier attempt failed or never finished is processed again.
+        `record_inbound` owns that decision — this view only parses and answers.
+      tags:
+      - 1c
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WebhookAccepted'
+          description: ''
+  /api/auth/login:
+    post:
+      operationId: auth_login_create
+      description: POST /auth/login — BR-54 signs the previous device out.
+      tags:
+      - auth
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LoginResponse'
+          description: ''
+  /api/auth/logout:
+    post:
+      operationId: auth_logout_create
+      tags:
+      - auth
+      security:
+      - cookieAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/auth/password:
+    post:
+      operationId: auth_password_create
+      description: POST /auth/password — BR-85, self-service.
+      tags:
+      - auth
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PasswordChangeRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PasswordChangeRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PasswordChangeRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/flawed/shelf-found:
+    post:
+      operationId: flawed_shelf_found_create
+      description: 'POST /flawed/shelf-found — BR-30: this one *will* reduce 1C''s
+        stock.'
+      tags:
+      - flawed
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/FlawedUploadRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/FlawedUploadRequest'
+      security:
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FlawedItem'
+          description: ''
+  /api/health:
+    get:
+      operationId: health_retrieve
+      description: 'Doc 02 §11, doc 04 §9: a database write probe, and the 1C boundary.'
+      tags:
+      - health
+      security:
+      - cookieAuth: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Health'
+          description: ''
+  /api/manager/articles:
+    get:
+      operationId: manager_articles_retrieve
+      description: GET /manager/articles?filter=unreviewed|no-barcode|all&q= — BR-36,
+        R-10.
+      tags:
+      - manager
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ArticleList'
+          description: ''
+  /api/manager/articles/{article_id}:
+    patch:
+      operationId: manager_articles_partial_update
+      description: PATCH /manager/articles/:article — confirms the mapping (BR-36).
+      parameters:
+      - in: path
+        name: article_id
+        schema:
+          type: string
+        required: true
+      tags:
+      - manager
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedDepartmentRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedDepartmentRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedDepartmentRequest'
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ArticleDepartment'
+          description: ''
+  /api/manager/articles/{article_id}/renumbered:
+    post:
+      operationId: manager_articles_renumbered_create
+      description: |-
+        POST /manager/articles/:article/renumbered — BR-89.
+
+        1C renumbers a product every few months and the warehouse keeps boxes under
+        the old number for months after. Recording the link lets a box scanning as
+        either number satisfy an order line naming either, in both directions.
+
+        A manager only, and audited: two articles linked here are treated as one
+        product, so a wrong link would let a picker scan the wrong goods and be
+        believed.
+      parameters:
+      - in: path
+        name: article_id
+        schema:
+          type: string
+        required: true
+      tags:
+      - manager
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RenumberRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/RenumberRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/RenumberRequest'
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Article'
+          description: ''
+  /api/manager/barcodes/export:
+    get:
+      operationId: manager_barcodes_export_retrieve
+      description: |-
+        GET /manager/barcodes/export — the department mapping (the WMS's own
+        record, BR-46) beside the barcodes it holds from 1C, as one spreadsheet.
+      tags:
+      - manager
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/vnd.openxmlformats-officedocument.spreadsheetml.sheet:
+              schema:
+                type: string
+                format: binary
+          description: ''
+  /api/manager/dashboard:
+    get:
+      operationId: manager_dashboard_retrieve
+      description: |-
+        GET /manager/dashboard — polled every 3 s.
+
+        Answers the four questions a manager actually asks: who is on shift, what
+        are they holding, what is waiting, and is 1C still listening.
+      tags:
+      - manager
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Dashboard'
+          description: ''
+  /api/manager/flawed:
+    get:
+      operationId: manager_flawed_retrieve
+      description: |-
+        GET /manager/flawed?status= — BR-56, polled every 10 s.
+
+        Paged, like the issue queue and the manager's order list, and for the reason
+        those two were: this returned **every** flawed item ever recorded, on an
+        endpoint polled every ten seconds, and the register only grows. BR-56 keeps
+        a written-off item in it for ever, so the response has no natural ceiling.
+
+        The ETag does not save it either. `conditional()` hashes the payload it is
+        handed, so every row is fetched and serialised before anything can answer
+        304 — it saves bandwidth, which was never the expensive part.
+
+        `total` is the unpaged count, sent beside the page so the cap never presents
+        its own edge as the whole record. Newest first and filterable by status, so
+        the work waiting on a manager is what the first page holds.
+      tags:
+      - manager
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FlawedList'
+          description: ''
+  /api/manager/flawed/{item_id}/not-flawed:
+    post:
+      operationId: manager_flawed_not_flawed_create
+      description: |-
+        POST /manager/flawed/:id/not-flawed — the report was mistaken.
+
+        Same body as the write-off: the comment is mandatory either way, because
+        once the item leaves the register that comment is the only surviving record
+        of the decision.
+      parameters:
+      - in: path
+        name: item_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - manager
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/WriteOffRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/WriteOffRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/WriteOffRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FlawedItem'
+          description: ''
+  /api/manager/flawed/{item_id}/photo:
+    get:
+      operationId: manager_flawed_photo_retrieve
+      description: |-
+        GET /manager/flawed/:id/photo — streamed, never served raw from disk.
+
+        `410 PHOTO_PURGED` after the BR-79 retention window, because the record
+        outlives the photo and the manager should be told which happened.
+      parameters:
+      - in: path
+        name: item_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - manager
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            image/jpeg:
+              schema:
+                type: string
+                format: binary
+          description: ''
+  /api/manager/flawed/{item_id}/write-off:
+    post:
+      operationId: manager_flawed_write_off_create
+      description: POST /manager/flawed/:id/write-off — BR-56, comment mandatory.
+      parameters:
+      - in: path
+        name: item_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - manager
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/WriteOffRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/WriteOffRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/WriteOffRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FlawedItem'
+          description: ''
+  /api/manager/issues:
+    get:
+      operationId: manager_issues_retrieve
+      description: GET /manager/issues?type=&status= — two separate pages, polled
+        every 10 s.
+      tags:
+      - manager
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DiscrepancyList'
+          description: ''
+  /api/manager/issues/{issue_id}/forward:
+    post:
+      operationId: manager_issues_forward_create
+      description: |-
+        POST /manager/issues/:id/forward — BR-16, BR-87. Comment mandatory.
+
+        There is no "resolve" endpoint on purpose: BR-17 makes resolution automatic
+        when the matching order update arrives, and a manager never closes one by
+        hand.
+      parameters:
+      - in: path
+        name: issue_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - manager
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ForwardRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ForwardRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ForwardRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Discrepancy'
+          description: ''
+  /api/manager/orders:
+    get:
+      operationId: manager_orders_retrieve
+      tags:
+      - manager
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ManagerOrderList'
+          description: ''
+  /api/manager/orders/{order_id}:
+    get:
+      operationId: manager_orders_detail
+      description: |-
+        GET /manager/orders/:id — one order and its positions. Doc 05 §3.4.
+
+        Doc 04 §5.2 never listed this, and the gap only showed once the screen was
+        built: a manager can force-release a position (`/manager/positions/:id/
+        force-release`) but had no way to *see* a position id. The dashboard carries
+        the one a picker is holding right now; nothing else did.
+
+        Not the picker's `/orders/:id`, which is guarded by `IsClockedIn` and can
+        never answer a manager. Relaxing that guard would have muddied doc 04 §2's
+        picker endpoints for the sake of one manager screen.
+
+        Two differences from the picker's view, both deliberate:
+
+        * **`read_only=True`.** A manager never claims a position, so nothing is
+          marked claimable — the server decides that rather than trusting the client
+          to hide a button (BR-55's reasoning, applied here).
+        * **Deleted orders are included.** 1C cancels explicitly (BR-63) and the
+          manager's list shows cancelled orders struck through, so expanding one has
+          to work. The picker's view filters them out.
+      parameters:
+      - in: path
+        name: order_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - manager
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrderDetail'
+          description: ''
+  /api/manager/orders/{order_id}/assign:
+    post:
+      operationId: manager_orders_assign_create
+      description: 'POST /manager/orders/:id/assign — BR-74, `userId: null` unassigns.'
+      parameters:
+      - in: path
+        name: order_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - manager
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AssignRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/AssignRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/AssignRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AssignResponse'
+          description: ''
+  /api/manager/orders/{order_id}/priority:
+    post:
+      operationId: manager_orders_priority_create
+      description: POST /manager/orders/:id/priority — BR-08.
+      parameters:
+      - in: path
+        name: order_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - manager
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PriorityRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PriorityRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PriorityRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PriorityResponse'
+          description: ''
+  /api/manager/pickers:
+    get:
+      operationId: manager_pickers_list
+      description: GET/POST /manager/pickers. `DELETE` is deliberately absent (BR-86).
+      tags:
+      - manager
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PickerList'
+          description: ''
+    post:
+      operationId: manager_pickers_create
+      description: GET/POST /manager/pickers. `DELETE` is deliberately absent (BR-86).
+      tags:
+      - manager
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreatePickerRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/CreatePickerRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/CreatePickerRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PickerDetail'
+          description: ''
+  /api/manager/pickers/{user_id}:
+    get:
+      operationId: manager_pickers_detail
+      parameters:
+      - in: path
+        name: user_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - manager
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PickerDetail'
+          description: ''
+    patch:
+      operationId: manager_pickers_update
+      description: Rename, change team, or deactivate. Never delete (BR-86).
+      parameters:
+      - in: path
+        name: user_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - manager
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedUpdatePickerRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedUpdatePickerRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedUpdatePickerRequest'
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PickerUpdated'
+          description: ''
+  /api/manager/pickers/{user_id}/activity:
+    get:
+      operationId: manager_pickers_activity_retrieve
+      description: |-
+        GET /manager/pickers/:id/activity — somebody else's months. BR-51.
+
+        The same figures a picker sees in their own profile, deliberately: a manager
+        and a picker looking at the same month must see the same number, or the
+        conversation about it starts with an argument about the number.
+      parameters:
+      - in: path
+        name: user_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - manager
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Activity'
+          description: ''
+  /api/manager/pickers/{user_id}/reset-password:
+    post:
+      operationId: manager_pickers_reset_password_create
+      description: |-
+        POST /manager/pickers/:id/reset-password — BR-95.
+
+        **The reply carries a live password, so it is a POST and it is never
+        logged.** The request body is empty: there is nothing for a manager to
+        choose here, and letting them type the temporary password would put a
+        guessable one on a phone that stays signed in for months.
+
+        Any manager can reset any account but their own, including the other
+        manager's — which is the whole point, since the client has two and no other way
+        back in. `409 CANNOT_RESET_SELF` explains the exception; BR-85's
+        self-service change is what a signed-in person uses.
+      parameters:
+      - in: path
+        name: user_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - manager
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TemporaryPassword'
+          description: ''
+  /api/manager/positions/{position_id}/complete:
+    post:
+      operationId: manager_positions_complete_create
+      description: |-
+        POST /manager/positions/:id/complete — BR-88.
+
+        For the one case the picker's own app cannot answer: the units are at the
+        shelf and the barcode will not read. "Not found" and "short" are both
+        reportable without scanning, so neither is this.
+
+        No quantity is accepted from anybody. The position closes at the quantity
+        the order required, which is what keeps BR-03's promise intact — a manager
+        authorises, they do not count.
+      parameters:
+      - in: path
+        name: position_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - manager
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ManualCompleteRequestRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ManualCompleteRequestRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ManualCompleteRequestRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ManualCompleteResponse'
+          description: ''
+  /api/manager/positions/{position_id}/force-release:
+    post:
+      operationId: manager_positions_force_release_create
+      description: POST /manager/positions/:id/force-release — BR-06. Voids nothing.
+      parameters:
+      - in: path
+        name: position_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - manager
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ForceReleaseResponse'
+          description: ''
+  /api/manager/reports:
+    get:
+      operationId: manager_reports_retrieve
+      tags:
+      - manager
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Report'
+          description: ''
+  /api/manager/reports/export.pdf:
+    get:
+      operationId: manager_reports_export.pdf_retrieve
+      tags:
+      - manager
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/pdf:
+              schema:
+                type: string
+                format: binary
+          description: ''
+  /api/manager/reports/export.xlsx:
+    get:
+      operationId: manager_reports_export.xlsx_retrieve
+      tags:
+      - manager
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/vnd.openxmlformats-officedocument.spreadsheetml.sheet:
+              schema:
+                type: string
+                format: binary
+          description: ''
+  /api/me:
+    get:
+      operationId: me_retrieve
+      description: |-
+        GET /me — polled every 3 s, and the single source of truth for the lock banner.
+
+        Doc 04 §1 groups this endpoint with auth, but its payload is mostly picking
+        state — the held position and the picker KPI — so it is served from here.
+        `accounts` cannot host it without importing `picking`, which would close the
+        cycle accounts -> picking -> notifications -> accounts. The URL is unchanged.
+
+        Note the permission: `IsActiveAccount`, not `IsClockedIn`. A picker who has
+        not clocked in must still be able to read `/me`, because that is the
+        response telling them so (BR-70).
+      tags:
+      - me
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MeResponse'
+          description: ''
+  /api/me/activity:
+    get:
+      operationId: me_activity_retrieve
+      description: |-
+        GET /me/activity — a picker's own months. BR-51.
+
+        Not folded into `/me`, which is polled every three seconds by every phone in
+        the building: this is a dozen months of history that changes at most once a
+        day, and putting it there would re-send it 1,200 times a shift.
+      tags:
+      - me
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Activity'
+          description: ''
+  /api/notifications:
+    get:
+      operationId: notifications_retrieve
+      description: The banner feed behind BR-35, BR-53, and BR-76.
+      tags:
+      - notifications
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NotificationList'
+          description: ''
+    post:
+      operationId: notifications_create
+      description: Mark everything read. There is nothing finer worth the round trip.
+      tags:
+      - notifications
+      security:
+      - cookieAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/orders:
+    get:
+      operationId: orders_list
+      description: GET /orders?scope=active|past&view=team|all&q= — polled every 3
+        s.
+      tags:
+      - orders
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrderList'
+          description: ''
+  /api/orders/{order_id}:
+    get:
+      operationId: orders_detail
+      parameters:
+      - in: path
+        name: order_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - orders
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrderDetail'
+          description: ''
+  /api/positions/{position_id}/claim:
+    post:
+      operationId: positions_claim_create
+      description: POST /positions/:id/claim — BR-01, BR-02, BR-12, BR-13, BR-61.
+      parameters:
+      - in: path
+        name: position_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - positions
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ClaimResponse'
+          description: ''
+  /api/positions/{position_id}/insufficient:
+    post:
+      operationId: positions_insufficient_create
+      description: POST /positions/:id/insufficient — BR-18, BR-75.
+      parameters:
+      - in: path
+        name: position_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - positions
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/InsufficientRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/InsufficientRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/InsufficientRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DiscrepancyReport'
+          description: ''
+  /api/positions/{position_id}/not-found:
+    post:
+      operationId: positions_not_found_create
+      description: POST /positions/:id/not-found — BR-15, BR-75.
+      parameters:
+      - in: path
+        name: position_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - positions
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DiscrepancyReport'
+          description: ''
+  /api/positions/{position_id}/release:
+    post:
+      operationId: positions_release_create
+      description: 'POST /positions/:id/release — BR-06: the picker may unlock their
+        own.'
+      parameters:
+      - in: path
+        name: position_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - positions
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReleaseResponse'
+          description: ''
+  /api/positions/{position_id}/scan:
+    post:
+      operationId: positions_scan_create
+      description: POST /positions/:id/scan — BR-03, BR-39, BR-40.
+      parameters:
+      - in: path
+        name: position_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - positions
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ScanRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ScanRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ScanRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ScanResponse'
+          description: ''
+  /api/push/subscribe:
+    post:
+      operationId: push_subscribe_create
+      description: |-
+        Register one FCM token for this installed app.
+
+        **A token already registered to somebody else moves to the caller, and that
+        is deliberate.** The token is a device's address, not a person's: the client's eight
+        pickers work from a pool of handsets, so picker B signing in on the phone
+        picker A used yesterday gets the same FCM registration token, and BR-53's
+        notifications have to follow the person now holding it. Refusing the move
+        would send B's work to a phone in A's pocket.
+
+        That is why `token` is the key rather than `user` — see the model, which
+        keeps one row per installed app so somebody can hold a phone and a desktop
+        at once.
+
+        What it costs is that anyone holding a token could take it off its owner,
+        who would then stop receiving push. They would need the token itself, which
+        is a long opaque value issued by FCM to that device — and the banner feed is
+        polled anyway (doc 04 §6), so push is the fast path rather than the only one.
+      tags:
+      - push
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PushTokenRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PushTokenRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PushTokenRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/return-to-shelf:
+    get:
+      operationId: return_to_shelf_retrieve
+      description: 'GET /return-to-shelf — BR-49: open to any picker, so no team filter.'
+      tags:
+      - return-to-shelf
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReturnTaskList'
+          description: ''
+  /api/return-to-shelf/{task_id}/complete:
+    post:
+      operationId: return_to_shelf_complete_create
+      description: 'POST /return-to-shelf/:id/complete — BR-19: no scan.'
+      parameters:
+      - in: path
+        name: task_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - return-to-shelf
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TaskCompleted'
+          description: ''
+  /api/returns/flawed:
+    post:
+      operationId: returns_flawed_create
+      description: 'POST /returns/flawed — BR-27: a flawed customer return never enters
+        stock.'
+      tags:
+      - returns
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/FlawedUploadRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/FlawedUploadRequest'
+      security:
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FlawedItem'
+          description: ''
+  /api/returns/good:
+    post:
+      operationId: returns_good_create
+      description: POST /returns/good — BR-26.
+      tags:
+      - returns
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/GoodReturnRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/GoodReturnRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/GoodReturnRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GoodReturnResponse'
+          description: ''
+  /api/returns/identify:
+    post:
+      operationId: returns_identify_create
+      description: 'POST /returns/identify — BR-25: no original order reference needed.'
+      tags:
+      - returns
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/IdentifyRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/IdentifyRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/IdentifyRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IdentifyResponse'
+          description: ''
+  /api/returns/search:
+    get:
+      operationId: returns_search_retrieve
+      description: |-
+        GET /returns/search?q= — BR-94, for goods that carry no barcode.
+
+        `IsClockedIn`, the same guard the scan path carries: this is the same job by
+        a different key, reached from the same screen, and a picker who is not on
+        shift has no business recording a return either way.
+
+        A `GET` rather than a `POST` because it is a read and it is typed into — the
+        picker's app can cache and de-duplicate it as somebody types, which a POST
+        would defeat.
+      parameters:
+      - in: query
+        name: q
+        schema:
+          type: string
+        description: Words to match against the product name, brand, or article.
+      tags:
+      - returns
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProductSearch'
+          description: ''
+  /api/shifts/clock-in:
+    post:
+      operationId: shifts_clock_in_create
+      description: POST /shifts/clock-in — BR-70 gates everything behind this.
+      tags:
+      - shifts
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ShiftResponse'
+          description: ''
+  /api/shifts/clock-out:
+    post:
+      operationId: shifts_clock_out_create
+      description: POST /shifts/clock-out — 409 HOLDING_POSITION while a position
+        is held (BR-04).
+      tags:
+      - shifts
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ShiftResponse'
+          description: ''
+  /api/stock:
+    get:
+      operationId: stock_retrieve
+      description: |-
+        GET /stock?q= — BR-33, BR-82.
+
+        `totalStock` is fetched live from 1C **per product** — brand and article
+        together (BR-82, BR-90) — and combined with locally computed
+        `reservedStock` at query time. There is no stock table, so nothing drifts
+        and nothing needs reconciling.
+
+        Asking per article alone would add two manufacturers' stock into one number
+        and show a picker a shelf that is half somebody else's goods.
+
+        This is the only feature that depends on 1C being reachable; nothing on the
+        picking path does.
+      tags:
+      - stock
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StockResponse'
+          description: ''
+components:
+  schemas:
+    AccountDetail:
+      type: object
+      properties:
+        id:
+          type: integer
+        fullName:
+          type: string
+        role:
+          $ref: '#/components/schemas/RoleEnum'
+        team:
+          nullable: true
+          oneOf:
+          - $ref: '#/components/schemas/TeamEnum'
+          - $ref: '#/components/schemas/NullEnum'
+        username:
+          type: string
+        isActive:
+          type: boolean
+        mustChangePassword:
+          type: boolean
+        clockedIn:
+          type: boolean
+        stats:
+          $ref: '#/components/schemas/Stats'
+      required:
+      - clockedIn
+      - fullName
+      - id
+      - isActive
+      - mustChangePassword
+      - role
+      - stats
+      - team
+      - username
+    Activity:
+      type: object
+      properties:
+        months:
+          type: array
+          items:
+            $ref: '#/components/schemas/MonthlyActivity'
+      required:
+      - months
+    Article:
+      type: object
+      properties:
+        key:
+          type: string
+        brand:
+          type: string
+        article:
+          type: string
+        itemName:
+          type: string
+        unit:
+          type: string
+        department:
+          $ref: '#/components/schemas/DepartmentEnum'
+        departmentReviewed:
+          type: boolean
+        replacedBy:
+          type: string
+          nullable: true
+        hasBarcodes:
+          type: boolean
+        barcodes:
+          type: array
+          items:
+            $ref: '#/components/schemas/Barcode'
+        isDiscontinued:
+          type: boolean
+        unitPrice:
+          type: string
+          nullable: true
+      required:
+      - article
+      - barcodes
+      - brand
+      - department
+      - departmentReviewed
+      - hasBarcodes
+      - isDiscontinued
+      - itemName
+      - key
+      - replacedBy
+      - unit
+      - unitPrice
+    ArticleDepartment:
+      type: object
+      properties:
+        key:
+          type: string
+        brand:
+          type: string
+        article:
+          type: string
+        department:
+          $ref: '#/components/schemas/DepartmentEnum'
+        departmentReviewed:
+          type: boolean
+      required:
+      - article
+      - brand
+      - department
+      - departmentReviewed
+      - key
+    ArticleList:
+      type: object
+      properties:
+        articles:
+          type: array
+          items:
+            $ref: '#/components/schemas/Article'
+        total:
+          type: integer
+      required:
+      - articles
+      - total
+    AssignRequest:
+      type: object
+      properties:
+        userId:
+          type: integer
+          nullable: true
+      required:
+      - userId
+    AssignResponse:
+      type: object
+      properties:
+        id:
+          type: integer
+        assignedToId:
+          type: integer
+          nullable: true
+      required:
+      - assignedToId
+      - id
+    Barcode:
+      type: object
+      properties:
+        barcode:
+          type: string
+        multiplier:
+          type: integer
+        isInternal:
+          type: boolean
+        source:
+          $ref: '#/components/schemas/BarcodeSourceEnum'
+      required:
+      - barcode
+      - isInternal
+      - multiplier
+      - source
+    BarcodeSourceEnum:
+      enum:
+      - onec
+      - file
+      - by_hand
+      - warehouse
+      type: string
+      description: |-
+        * `onec` - 1C-დან
+        * `file` - ფაილიდან
+        * `by_hand` - ხელით დამატებული
+        * `warehouse` - საწყობის კოდი
+    ChannelEnum:
+      enum:
+      - shop
+      - distributor
+      type: string
+      description: |-
+        * `shop` - მაღაზია
+        * `distributor` - დისტრიბუცია
+    ClaimResponse:
+      type: object
+      properties:
+        positionId:
+          type: integer
+        status:
+          type: string
+        qtyRequired:
+          type: integer
+        qtyPicked:
+          type: integer
+      required:
+      - positionId
+      - qtyPicked
+      - qtyRequired
+      - status
+    CreatePickerRequest:
+      type: object
+      properties:
+        username:
+          type: string
+          minLength: 1
+          maxLength: 150
+        password:
+          type: string
+          writeOnly: true
+          minLength: 8
+          maxLength: 256
+        fullName:
+          type: string
+          minLength: 1
+          maxLength: 255
+        role:
+          allOf:
+          - $ref: '#/components/schemas/RoleEnum'
+          default: picker
+        team:
+          nullable: true
+          oneOf:
+          - $ref: '#/components/schemas/TeamEnum'
+          - $ref: '#/components/schemas/NullEnum'
+      required:
+      - fullName
+      - password
+      - username
+    Dashboard:
+      type: object
+      properties:
+        pickers:
+          type: array
+          items:
+            $ref: '#/components/schemas/DashboardPicker'
+        orders:
+          $ref: '#/components/schemas/DashboardOrders'
+        issues:
+          $ref: '#/components/schemas/DashboardIssues'
+        attention:
+          $ref: '#/components/schemas/DashboardAttention'
+        outbox:
+          $ref: '#/components/schemas/DashboardOutbox'
+      required:
+      - attention
+      - issues
+      - orders
+      - outbox
+      - pickers
+    DashboardAttention:
+      type: object
+      description: |-
+        Doc 05 §3.3's third region — work that is waiting on a manager.
+
+        Counts only. Each one is a link to the screen that resolves it, and a
+        dashboard polled every three seconds must not carry the lists themselves.
+      properties:
+        flawedAwaitingWriteOff:
+          type: integer
+        articlesWithoutBarcode:
+          type: integer
+        articlesUnreviewed:
+          type: integer
+        manuallyCompletedToday:
+          type: integer
+        positionsRepeatedlyDropped:
+          type: integer
+      required:
+      - articlesUnreviewed
+      - articlesWithoutBarcode
+      - flawedAwaitingWriteOff
+      - manuallyCompletedToday
+      - positionsRepeatedlyDropped
+    DashboardIssues:
+      type: object
+      properties:
+        open:
+          type: integer
+        forwarded:
+          type: integer
+        openNotFound:
+          type: integer
+        openInsufficient:
+          type: integer
+      required:
+      - forwarded
+      - open
+      - openInsufficient
+      - openNotFound
+    DashboardOrders:
+      type: object
+      properties:
+        active:
+          type: integer
+        completedToday:
+          type: integer
+        unassigned:
+          type: integer
+      required:
+      - active
+      - completedToday
+      - unassigned
+    DashboardOutbox:
+      type: object
+      description: 'risk R-9: a stalling outbox is the only sign 1C has gone quiet.'
+      properties:
+        pending:
+          type: integer
+        oldestPendingAt:
+          type: string
+          nullable: true
+      required:
+      - oldestPendingAt
+      - pending
+    DashboardPicker:
+      type: object
+      properties:
+        id:
+          type: integer
+        fullName:
+          type: string
+        role:
+          $ref: '#/components/schemas/RoleEnum'
+        team:
+          nullable: true
+          oneOf:
+          - $ref: '#/components/schemas/TeamEnum'
+          - $ref: '#/components/schemas/NullEnum'
+        username:
+          type: string
+        isActive:
+          type: boolean
+        mustChangePassword:
+          type: boolean
+        clockedIn:
+          type: boolean
+        stats:
+          $ref: '#/components/schemas/Stats'
+        holding:
+          allOf:
+          - $ref: '#/components/schemas/Holding'
+          nullable: true
+      required:
+      - clockedIn
+      - fullName
+      - holding
+      - id
+      - isActive
+      - mustChangePassword
+      - role
+      - stats
+      - team
+      - username
+    DepartmentEnum:
+      enum:
+      - oils
+      - parts
+      - both
+      type: string
+      description: |-
+        * `oils` - ზეთები
+        * `parts` - ნაწილები
+        * `both` - ორივე
+    DepartmentsEnum:
+      enum:
+      - oils
+      - parts
+      - both
+      type: string
+      description: |-
+        * `oils` - ზეთები
+        * `parts` - ნაწილები
+        * `both` - ორივე
+    Discrepancy:
+      type: object
+      properties:
+        id:
+          type: integer
+        type:
+          $ref: '#/components/schemas/TypeEnum'
+        status:
+          type: string
+        orderId:
+          type: integer
+        orderNumber:
+          type: string
+        customerName:
+          type: string
+        positionId:
+          type: integer
+          nullable: true
+        brand:
+          type: string
+          nullable: true
+        article:
+          type: string
+          nullable: true
+        itemName:
+          type: string
+          nullable: true
+        qtyRequired:
+          type: integer
+        qtyFound:
+          type: integer
+        reportedBy:
+          type: string
+        reportedAt:
+          type: string
+        managerComment:
+          type: string
+          nullable: true
+        forwardedAt:
+          type: string
+          nullable: true
+        forwardCount:
+          type: integer
+        resolvedAt:
+          type: string
+          nullable: true
+        resolvedBySource:
+          type: string
+          nullable: true
+        sentToOneCAt:
+          type: string
+          nullable: true
+      required:
+      - article
+      - brand
+      - customerName
+      - forwardCount
+      - forwardedAt
+      - id
+      - itemName
+      - managerComment
+      - orderId
+      - orderNumber
+      - positionId
+      - qtyFound
+      - qtyRequired
+      - reportedAt
+      - reportedBy
+      - resolvedAt
+      - resolvedBySource
+      - sentToOneCAt
+      - status
+      - type
+    DiscrepancyList:
+      type: object
+      properties:
+        total:
+          type: integer
+        issues:
+          type: array
+          items:
+            $ref: '#/components/schemas/Discrepancy'
+      required:
+      - issues
+      - total
+    DiscrepancyReport:
+      type: object
+      properties:
+        positionStatus:
+          type: string
+        scansVoided:
+          type: integer
+        issueId:
+          type: integer
+        message:
+          type: string
+        pickerReleased:
+          type: boolean
+      required:
+      - issueId
+      - message
+      - pickerReleased
+      - positionStatus
+      - scansVoided
+    FlawedItem:
+      type: object
+      properties:
+        id:
+          type: integer
+        brand:
+          type: string
+        article:
+          type: string
+        itemName:
+          type: string
+        source:
+          $ref: '#/components/schemas/FlawedItemSourceEnum'
+        qty:
+          type: integer
+        reason:
+          type: string
+        status:
+          $ref: '#/components/schemas/FlawedItemStatusEnum'
+        reportedBy:
+          type: string
+        reportedAt:
+          type: string
+        managerComment:
+          type: string
+          nullable: true
+        writtenOffAt:
+          type: string
+          nullable: true
+        dismissedAt:
+          type: string
+          nullable: true
+        photoAvailable:
+          type: boolean
+      required:
+      - article
+      - brand
+      - dismissedAt
+      - id
+      - itemName
+      - managerComment
+      - photoAvailable
+      - qty
+      - reason
+      - reportedAt
+      - reportedBy
+      - source
+      - status
+      - writtenOffAt
+    FlawedItemSourceEnum:
+      enum:
+      - customer_return
+      - shelf_found
+      type: string
+      description: |-
+        * `customer_return` - მომხმარებლის დაბრუნება
+        * `shelf_found` - თაროზე აღმოჩენილი
+    FlawedItemStatusEnum:
+      enum:
+      - recorded
+      - written_off
+      - not_flawed
+      type: string
+      description: |-
+        * `recorded` - აღრიცხული
+        * `written_off` - ჩამოწერილი
+        * `not_flawed` - ვარგისია
+    FlawedList:
+      type: object
+      properties:
+        total:
+          type: integer
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/FlawedItem'
+      required:
+      - items
+      - total
+    FlawedUploadRequest:
+      type: object
+      description: |-
+        `multipart/form-data`. Both `reason` and `photo` are mandatory (BR-29).
+
+        **This was wired into `@extend_schema` and never instantiated**, so none of
+        it ran: the view read `request.data` and `request.FILES` raw. `qty=abc`
+        raised `ValueError` and a text file renamed `.jpg` reached `Image.open` and
+        raised `UnidentifiedImageError` — both unenvelope 500s, on an endpoint a
+        picker reaches while standing at a shelf holding damaged goods. Worse, the
+        app reads a non-JSON 500 as a `NetworkError`, which `isRetryable` reports as
+        worth retrying, so it retries a request that can never succeed.
+
+        **Nothing is `required`, and that is the deliberate part.** BR-29's two
+        rules are answered by the service with `REASON_REQUIRED` and
+        `PHOTO_REQUIRED`, which say what to do about them; marking either required
+        here would pre-empt both with a generic validation error and lose the
+        designed state. What this catches is shape — a quantity that is not a whole
+        number above zero, and a file that is not a decodable image.
+      properties:
+        article:
+          type: string
+          maxLength: 192
+        qty:
+          type: integer
+          minimum: 1
+          default: 1
+        reason:
+          type: string
+          maxLength: 2000
+        photo:
+          type: string
+          format: binary
+          nullable: true
+        clientUuid:
+          type: string
+          format: uuid
+          nullable: true
+    ForceReleaseResponse:
+      type: object
+      properties:
+        positionId:
+          type: integer
+        status:
+          type: string
+      required:
+      - positionId
+      - status
+    ForwardRequest:
+      type: object
+      properties:
+        comment:
+          type: string
+          maxLength: 2000
+      required:
+      - comment
+    GoodReturnRequest:
+      type: object
+      properties:
+        article:
+          type: string
+          minLength: 1
+          maxLength: 192
+        qty:
+          type: integer
+          minimum: 1
+          default: 1
+        customerName:
+          type: string
+          maxLength: 255
+        notes:
+          type: string
+          maxLength: 2000
+        clientUuid:
+          type: string
+          format: uuid
+          nullable: true
+      required:
+      - article
+    GoodReturnResponse:
+      type: object
+      properties:
+        id:
+          type: integer
+        article:
+          type: string
+        qty:
+          type: integer
+      required:
+      - article
+      - id
+      - qty
+    Health:
+      type: object
+      description: Doc 04 §9.
+      properties:
+        status:
+          type: string
+        database:
+          type: string
+        outboxDepth:
+          type: integer
+        oldestUndeliveredAt:
+          type: string
+          nullable: true
+        lastOneCContactAt:
+          type: string
+          nullable: true
+      required:
+      - database
+      - lastOneCContactAt
+      - oldestUndeliveredAt
+      - outboxDepth
+      - status
+    HeldPosition:
+      type: object
+      description: BR-02 — null when the picker is free.
+      properties:
+        positionId:
+          type: integer
+        orderId:
+          type: integer
+        orderNumber:
+          type: string
+        itemName:
+          type: string
+        key:
+          type: string
+        brand:
+          type: string
+        article:
+          type: string
+        qtyRequired:
+          type: integer
+        qtyPicked:
+          type: integer
+      required:
+      - article
+      - brand
+      - itemName
+      - key
+      - orderId
+      - orderNumber
+      - positionId
+      - qtyPicked
+      - qtyRequired
+    Holding:
+      type: object
+      properties:
+        positionId:
+          type: integer
+        orderId:
+          type: integer
+        orderNumber:
+          type: string
+        itemName:
+          type: string
+        key:
+          type: string
+        brand:
+          type: string
+        article:
+          type: string
+        qtyRequired:
+          type: integer
+        qtyPicked:
+          type: integer
+        claimedAt:
+          type: string
+          nullable: true
+      required:
+      - article
+      - brand
+      - claimedAt
+      - itemName
+      - key
+      - orderId
+      - orderNumber
+      - positionId
+      - qtyPicked
+      - qtyRequired
+    IdentifyRequest:
+      type: object
+      properties:
+        barcode:
+          type: string
+          minLength: 1
+          maxLength: 64
+      required:
+      - barcode
+    IdentifyResponse:
+      type: object
+      properties:
+        key:
+          type: string
+        brand:
+          type: string
+        article:
+          type: string
+        itemName:
+          type: string
+        multiplier:
+          type: integer
+        department:
+          type: string
+      required:
+      - article
+      - brand
+      - department
+      - itemName
+      - key
+      - multiplier
+    InsufficientRequest:
+      type: object
+      properties:
+        qtyFound:
+          type: integer
+          minimum: 0
+      required:
+      - qtyFound
+    LoginRequest:
+      type: object
+      properties:
+        username:
+          type: string
+          minLength: 1
+          maxLength: 150
+        password:
+          type: string
+          writeOnly: true
+          minLength: 1
+          maxLength: 256
+        issueToken:
+          type: boolean
+      required:
+      - password
+      - username
+    LoginResponse:
+      type: object
+      properties:
+        user:
+          $ref: '#/components/schemas/UserSummary'
+        shift:
+          allOf:
+          - $ref: '#/components/schemas/Shift'
+          nullable: true
+        mustChangePassword:
+          type: boolean
+        token:
+          type: string
+          nullable: true
+      required:
+      - mustChangePassword
+      - shift
+      - token
+      - user
+    ManagerOrder:
+      type: object
+      properties:
+        id:
+          type: integer
+        orderNumber:
+          type: string
+        docYear:
+          type: integer
+        customerName:
+          type: string
+        customerCode:
+          type: string
+          nullable: true
+        channel:
+          type: string
+        driverName:
+          type: string
+          nullable: true
+        salesAgent:
+          type: string
+          nullable: true
+        priority:
+          type: string
+        status:
+          type: string
+        isDeleted:
+          type: boolean
+        receivedAt:
+          type: string
+        completedAt:
+          type: string
+          nullable: true
+        assignedTo:
+          type: string
+          nullable: true
+        assignedToId:
+          type: integer
+          nullable: true
+        groupKey:
+          type: string
+          nullable: true
+        groupOrderNumbers:
+          type: array
+          items:
+            type: string
+        comment:
+          type: string
+          nullable: true
+        departments:
+          type: array
+          items:
+            $ref: '#/components/schemas/DepartmentsEnum'
+        positionsTotal:
+          type: integer
+        positionsCompleted:
+          type: integer
+      required:
+      - assignedTo
+      - assignedToId
+      - channel
+      - comment
+      - completedAt
+      - customerCode
+      - customerName
+      - departments
+      - docYear
+      - driverName
+      - groupKey
+      - groupOrderNumbers
+      - id
+      - isDeleted
+      - orderNumber
+      - positionsCompleted
+      - positionsTotal
+      - priority
+      - receivedAt
+      - salesAgent
+      - status
+    ManagerOrderList:
+      type: object
+      properties:
+        total:
+          type: integer
+        orders:
+          type: array
+          items:
+            $ref: '#/components/schemas/ManagerOrder'
+      required:
+      - orders
+      - total
+    ManualCompleteRequestRequest:
+      type: object
+      description: |-
+        BR-88. The reason is mandatory and the database enforces it too.
+
+        `allow_blank` so an empty one reaches the service and comes back as
+        `COMMENT_REQUIRED` rather than DRF's generic `VALIDATION_ERROR` — the same
+        shape BR-16's forward and BR-56's write-off already use, and the code the
+        screens have a designed state for.
+      properties:
+        comment:
+          type: string
+          maxLength: 2000
+      required:
+      - comment
+    ManualCompleteResponse:
+      type: object
+      properties:
+        positionId:
+          type: integer
+        status:
+          $ref: '#/components/schemas/StatusDfcEnum'
+        qtyPicked:
+          type: integer
+        qtyRequired:
+          type: integer
+        manuallyCompletedBy:
+          type: string
+        manuallyCompletedAt:
+          type: string
+      required:
+      - manuallyCompletedAt
+      - manuallyCompletedBy
+      - positionId
+      - qtyPicked
+      - qtyRequired
+      - status
+    ManuallyCompleted:
+      type: object
+      description: 'BR-88: what left the warehouse on a manager''s authority, not
+        a scan.'
+      properties:
+        positions:
+          type: integer
+        units:
+          type: integer
+      required:
+      - positions
+      - units
+    MeResponse:
+      type: object
+      properties:
+        user:
+          $ref: '#/components/schemas/UserSummary'
+        shift:
+          allOf:
+          - $ref: '#/components/schemas/Shift'
+          nullable: true
+        heldPosition:
+          allOf:
+          - $ref: '#/components/schemas/HeldPosition'
+          nullable: true
+        stats:
+          $ref: '#/components/schemas/Stats'
+        mustChangePassword:
+          type: boolean
+      required:
+      - heldPosition
+      - mustChangePassword
+      - shift
+      - stats
+      - user
+    MonthlyActivity:
+      type: object
+      description: One calendar month of finished positions. BR-51.
+      properties:
+        month:
+          type: string
+        completed:
+          type: integer
+      required:
+      - completed
+      - month
+    MovementRow:
+      type: object
+      properties:
+        key:
+          type: string
+        brand:
+          type: string
+        article:
+          type: string
+        itemName:
+          type: string
+        qtySent:
+          type: integer
+        qtyReturnedGood:
+          type: integer
+        qtyFlawed:
+          type: integer
+      required:
+      - article
+      - brand
+      - itemName
+      - key
+      - qtyFlawed
+      - qtyReturnedGood
+      - qtySent
+    Notification:
+      type: object
+      properties:
+        id:
+          type: integer
+        type:
+          type: string
+        title:
+          type: string
+        body:
+          type: string
+        orderId:
+          type: integer
+          nullable: true
+        createdAt:
+          type: string
+        readAt:
+          type: string
+          nullable: true
+      required:
+      - body
+      - createdAt
+      - id
+      - orderId
+      - readAt
+      - title
+      - type
+    NotificationList:
+      type: object
+      properties:
+        notifications:
+          type: array
+          items:
+            $ref: '#/components/schemas/Notification'
+        unread:
+          type: integer
+      required:
+      - notifications
+      - unread
+    NullEnum:
+      enum:
+      - null
+    OpenOrderRef:
+      type: object
+      properties:
+        docYear:
+          type: integer
+        docNumber:
+          type: string
+        guid:
+          type: string
+          nullable: true
+        receivedAt:
+          type: string
+        positions:
+          type: integer
+      required:
+      - docNumber
+      - docYear
+      - guid
+      - positions
+      - receivedAt
+    OpenOrders:
+      type: object
+      properties:
+        orders:
+          type: array
+          items:
+            $ref: '#/components/schemas/OpenOrderRef'
+      required:
+      - orders
+    OrderCard:
+      type: object
+      description: |-
+        One card on the picker's order list.
+
+        `channel`, `priority` and `status` are `ChoiceField`s rather than
+        `CharField`s, and the difference is not cosmetic. A bare `CharField` becomes
+        `string` in the generated TypeScript and accepts any key at all — which is
+        how the manager app once keyed its status labels off the wrong enum
+        entirely and compiled cleanly, putting raw identifiers on a Georgian
+        manager's screen. As unions, the screen's lookups are `Record<Union, …>` and
+        a missing case fails the build.
+
+        `Priority` has **three** values, not the two the manager's control offers:
+        `high` exists in the data and the picker's card has to render it.
+      properties:
+        id:
+          type: integer
+        orderNumber:
+          type: string
+        docYear:
+          type: integer
+        customerName:
+          type: string
+        channel:
+          $ref: '#/components/schemas/ChannelEnum'
+        driverName:
+          type: string
+          nullable: true
+        priority:
+          $ref: '#/components/schemas/PriorityEnum'
+        status:
+          $ref: '#/components/schemas/OrderCardStatusEnum'
+        receivedAt:
+          type: string
+        comment:
+          type: string
+          nullable: true
+        myPositions:
+          type: integer
+        myCompleted:
+          type: integer
+        otherDepartmentItems:
+          type: integer
+        positionsTotal:
+          type: integer
+        positionsCompleted:
+          type: integer
+        groupKey:
+          type: string
+          nullable: true
+        groupOrderNumbers:
+          type: array
+          items:
+            type: string
+        assignedTo:
+          type: string
+          nullable: true
+      required:
+      - assignedTo
+      - channel
+      - comment
+      - customerName
+      - docYear
+      - driverName
+      - groupKey
+      - groupOrderNumbers
+      - id
+      - myCompleted
+      - myPositions
+      - orderNumber
+      - otherDepartmentItems
+      - positionsCompleted
+      - positionsTotal
+      - priority
+      - receivedAt
+      - status
+    OrderCardStatusEnum:
+      enum:
+      - active
+      - completed
+      type: string
+      description: |-
+        * `active` - აქტიური
+        * `completed` - დასრულებული
+    OrderDetail:
+      type: object
+      properties:
+        id:
+          type: integer
+        orderNumber:
+          type: string
+        docYear:
+          type: integer
+        customerName:
+          type: string
+        channel:
+          type: string
+        driverName:
+          type: string
+          nullable: true
+        priority:
+          type: string
+        status:
+          type: string
+        comment:
+          type: string
+          nullable: true
+        receivedAt:
+          type: string
+        completedAt:
+          type: string
+          nullable: true
+        groupKey:
+          type: string
+          nullable: true
+        groupOrderNumbers:
+          type: array
+          items:
+            type: string
+        otherDepartmentItems:
+          type: integer
+        positions:
+          type: array
+          items:
+            $ref: '#/components/schemas/PositionRow'
+      required:
+      - channel
+      - comment
+      - completedAt
+      - customerName
+      - docYear
+      - driverName
+      - groupKey
+      - groupOrderNumbers
+      - id
+      - orderNumber
+      - otherDepartmentItems
+      - positions
+      - priority
+      - receivedAt
+      - status
+    OrderList:
+      type: object
+      properties:
+        orders:
+          type: array
+          items:
+            $ref: '#/components/schemas/OrderCard'
+      required:
+      - orders
+    PasswordChangeRequest:
+      type: object
+      properties:
+        currentPassword:
+          type: string
+          writeOnly: true
+          minLength: 1
+          maxLength: 256
+        newPassword:
+          type: string
+          writeOnly: true
+          minLength: 8
+          maxLength: 256
+      required:
+      - currentPassword
+      - newPassword
+    PatchedDepartmentRequest:
+      type: object
+      properties:
+        department:
+          $ref: '#/components/schemas/DepartmentEnum'
+    PatchedUpdatePickerRequest:
+      type: object
+      properties:
+        fullName:
+          type: string
+          minLength: 1
+          maxLength: 255
+        team:
+          $ref: '#/components/schemas/TeamEnum'
+        isActive:
+          type: boolean
+    PickerDetail:
+      type: object
+      properties:
+        id:
+          type: integer
+        fullName:
+          type: string
+        role:
+          $ref: '#/components/schemas/RoleEnum'
+        team:
+          nullable: true
+          oneOf:
+          - $ref: '#/components/schemas/TeamEnum'
+          - $ref: '#/components/schemas/NullEnum'
+        username:
+          type: string
+        isActive:
+          type: boolean
+        mustChangePassword:
+          type: boolean
+        clockedIn:
+          type: boolean
+        stats:
+          $ref: '#/components/schemas/Stats'
+        shifts:
+          type: array
+          items:
+            $ref: '#/components/schemas/ShiftRow'
+        recentPositions:
+          type: array
+          items:
+            $ref: '#/components/schemas/RecentPosition'
+        discrepancies:
+          type: array
+          items:
+            $ref: '#/components/schemas/RaisedDiscrepancy'
+        discrepancyStats:
+          $ref: '#/components/schemas/Stats'
+        timing:
+          $ref: '#/components/schemas/PickerTiming'
+      required:
+      - clockedIn
+      - discrepancies
+      - discrepancyStats
+      - fullName
+      - id
+      - isActive
+      - mustChangePassword
+      - recentPositions
+      - role
+      - shifts
+      - stats
+      - team
+      - timing
+      - username
+    PickerList:
+      type: object
+      properties:
+        pickers:
+          type: array
+          items:
+            $ref: '#/components/schemas/AccountDetail'
+      required:
+      - pickers
+    PickerTiming:
+      type: object
+      description: 'Doc 01 §14: time per position, one of the signals that means something.'
+      properties:
+        medianSeconds:
+          type: integer
+          nullable: true
+        fastestSeconds:
+          type: integer
+          nullable: true
+        sample:
+          type: integer
+      required:
+      - fastestSeconds
+      - medianSeconds
+      - sample
+    PickerUpdated:
+      type: object
+      description: |-
+        What `PATCH /manager/pickers/:id` answers. BR-86.
+
+        Its own shape rather than `PickerDetailSerializer`, which describes the GET
+        and promises shifts, recent positions and timing that this response has
+        never sent.
+
+        `releasedPosition` is the item deactivation handed back, and null every
+        other time. It is on the response because those units may be on a trolley
+        belonging to somebody who has just gone home — the manager should be told,
+        not left to notice the row reappear in a queue.
+      properties:
+        id:
+          type: integer
+        fullName:
+          type: string
+        role:
+          $ref: '#/components/schemas/RoleEnum'
+        team:
+          nullable: true
+          oneOf:
+          - $ref: '#/components/schemas/TeamEnum'
+          - $ref: '#/components/schemas/NullEnum'
+        username:
+          type: string
+        isActive:
+          type: boolean
+        mustChangePassword:
+          type: boolean
+        clockedIn:
+          type: boolean
+        stats:
+          $ref: '#/components/schemas/Stats'
+        releasedPosition:
+          allOf:
+          - $ref: '#/components/schemas/ReleasedPosition'
+          nullable: true
+      required:
+      - clockedIn
+      - fullName
+      - id
+      - isActive
+      - mustChangePassword
+      - releasedPosition
+      - role
+      - stats
+      - team
+      - username
+    PositionRow:
+      type: object
+      properties:
+        id:
+          type: integer
+        key:
+          type: string
+        brand:
+          type: string
+        article:
+          type: string
+        itemName:
+          type: string
+        department:
+          $ref: '#/components/schemas/DepartmentEnum'
+        qtyRequired:
+          type: integer
+        qtyPicked:
+          type: integer
+        status:
+          $ref: '#/components/schemas/StatusDfcEnum'
+        claimable:
+          type: boolean
+        holderName:
+          type: string
+          nullable: true
+        hasBarcodes:
+          type: boolean
+        releaseCount:
+          type: integer
+        manuallyCompletedBy:
+          type: string
+          nullable: true
+        manuallyCompletedAt:
+          type: string
+          nullable: true
+        manualReason:
+          type: string
+          nullable: true
+      required:
+      - article
+      - brand
+      - claimable
+      - department
+      - hasBarcodes
+      - holderName
+      - id
+      - itemName
+      - key
+      - manualReason
+      - manuallyCompletedAt
+      - manuallyCompletedBy
+      - qtyPicked
+      - qtyRequired
+      - releaseCount
+      - status
+    PriorityEnum:
+      enum:
+      - normal
+      - high
+      - urgent
+      type: string
+      description: |-
+        * `normal` - ჩვეულებრივი
+        * `high` - მაღალი
+        * `urgent` - სასწრაფო
+    PriorityRequest:
+      type: object
+      properties:
+        priority:
+          type: string
+          minLength: 1
+          maxLength: 16
+      required:
+      - priority
+    PriorityResponse:
+      type: object
+      properties:
+        id:
+          type: integer
+        priority:
+          type: string
+      required:
+      - id
+      - priority
+    ProductSearch:
+      type: object
+      description: |-
+        BR-94. **The same shape as a scan**, so one screen holds one type.
+
+        `total` beside a capped page: a picker who has typed two letters should be
+        told to keep typing, not handed the first 25 of four hundred products with
+        one tap standing between the wrong one and a record.
+      properties:
+        total:
+          type: integer
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/IdentifyResponse'
+      required:
+      - items
+      - total
+    PushTokenRequest:
+      type: object
+      properties:
+        token:
+          type: string
+          minLength: 1
+          maxLength: 512
+        userAgent:
+          type: string
+          maxLength: 255
+      required:
+      - token
+    RaisedDiscrepancy:
+      type: object
+      properties:
+        id:
+          type: integer
+        type:
+          $ref: '#/components/schemas/TypeEnum'
+        status:
+          $ref: '#/components/schemas/RaisedDiscrepancyStatusEnum'
+        orderNumber:
+          type: string
+        itemName:
+          type: string
+        qtyRequired:
+          type: integer
+        qtyFound:
+          type: integer
+        reportedAt:
+          type: string
+      required:
+      - id
+      - itemName
+      - orderNumber
+      - qtyFound
+      - qtyRequired
+      - reportedAt
+      - status
+      - type
+    RaisedDiscrepancyStatusEnum:
+      enum:
+      - open
+      - forwarded
+      - resolved
+      type: string
+      description: |-
+        * `open` - ღია
+        * `forwarded` - გადაგზავნილი
+        * `resolved` - დახურული
+    RecentPosition:
+      type: object
+      properties:
+        id:
+          type: integer
+        orderNumber:
+          type: string
+        itemName:
+          type: string
+        qty:
+          type: integer
+        completedAt:
+          type: string
+          nullable: true
+      required:
+      - completedAt
+      - id
+      - itemName
+      - orderNumber
+      - qty
+    ReleaseResponse:
+      type: object
+      properties:
+        positionId:
+          type: integer
+        status:
+          type: string
+      required:
+      - positionId
+      - status
+    ReleasedPosition:
+      type: object
+      description: |-
+        Exactly `Position.summary()`, which carries no `claimedAt`.
+
+        `HoldingSerializer` is the same shape plus that field, added by
+        `held_positions_for` for the dashboard's fifteen-minute highlight. Reusing
+        it here would put a key in the generated TypeScript that this response never
+        sends, and a field nothing fills is a field that drifts.
+      properties:
+        positionId:
+          type: integer
+        orderId:
+          type: integer
+        orderNumber:
+          type: string
+        itemName:
+          type: string
+        key:
+          type: string
+        brand:
+          type: string
+        article:
+          type: string
+        qtyRequired:
+          type: integer
+        qtyPicked:
+          type: integer
+      required:
+      - article
+      - brand
+      - itemName
+      - key
+      - orderId
+      - orderNumber
+      - positionId
+      - qtyPicked
+      - qtyRequired
+    RenumberRequest:
+      type: object
+      description: BR-89. Null clears the link.
+      properties:
+        replacedBy:
+          type: string
+          nullable: true
+    Report:
+      type: object
+      description: '`from` is a Python keyword, so the field is declared under its
+        wire name.'
+      properties:
+        to:
+          type: string
+        completedOrders:
+          type: integer
+        itemsSold:
+          type: integer
+        manuallyCompleted:
+          $ref: '#/components/schemas/ManuallyCompleted'
+        revenueByChannel:
+          type: array
+          items:
+            $ref: '#/components/schemas/RevenueRow'
+        totals:
+          $ref: '#/components/schemas/ReportTotals'
+        movements:
+          type: array
+          items:
+            $ref: '#/components/schemas/MovementRow'
+        from:
+          type: string
+      required:
+      - completedOrders
+      - from
+      - itemsSold
+      - manuallyCompleted
+      - movements
+      - revenueByChannel
+      - to
+      - totals
+    ReportTotals:
+      type: object
+      description: |-
+        The bottom line, summed on the server. BR-43.
+
+        On the server because doc 05 §3.10 requires these to reconcile against a 1C
+        printout: a total added up in a browser eventually disagrees with the
+        exported spreadsheet over the same data.
+      properties:
+        net:
+          type: string
+        vat:
+          type: string
+      required:
+      - net
+      - vat
+    Resync:
+      type: object
+      description: '`deleted` when 1C no longer has the order, `resynced` when it
+        does.'
+      properties:
+        status:
+          $ref: '#/components/schemas/ResyncStatusEnum'
+        orderId:
+          type: integer
+      required:
+      - status
+    ResyncRequestRequest:
+      type: object
+      description: POST /1c/reconcile/resync — BR-65.
+      properties:
+        docYear:
+          type: integer
+        docNumber:
+          type: string
+          minLength: 1
+      required:
+      - docNumber
+      - docYear
+    ResyncStatusEnum:
+      enum:
+      - resynced
+      - deleted
+      type: string
+      description: |-
+        * `resynced` - resynced
+        * `deleted` - deleted
+    ReturnTask:
+      type: object
+      properties:
+        id:
+          type: integer
+        orderId:
+          type: integer
+          nullable: true
+        orderNumber:
+          type: string
+          nullable: true
+        customerName:
+          type: string
+          nullable: true
+        brand:
+          type: string
+        article:
+          type: string
+        itemName:
+          type: string
+        qty:
+          type: integer
+        reason:
+          $ref: '#/components/schemas/ReturnTaskReasonEnum'
+        status:
+          type: string
+        createdAt:
+          type: string
+      required:
+      - article
+      - brand
+      - createdAt
+      - customerName
+      - id
+      - itemName
+      - orderId
+      - orderNumber
+      - qty
+      - reason
+      - status
+    ReturnTaskList:
+      type: object
+      properties:
+        tasks:
+          type: array
+          items:
+            $ref: '#/components/schemas/ReturnTask'
+      required:
+      - tasks
+    ReturnTaskReasonEnum:
+      enum:
+      - line_removed
+      - qty_reduced
+      - order_deleted
+      - good_return
+      - not_flawed_return
+      - not_flawed_shelf
+      type: string
+      description: |-
+        * `line_removed` - ხაზი წაიშალა
+        * `qty_reduced` - რაოდენობა შემცირდა
+        * `order_deleted` - შეკვეთა წაიშალა
+        * `good_return` - კლიენტის დაბრუნება
+        * `not_flawed_return` - ვარგისია — კლიენტის დაბრუნება
+        * `not_flawed_shelf` - ვარგისია — თაროზე აღმოჩენილი
+    RevenueRow:
+      type: object
+      description: 'BR-43: post-discount, VAT-inclusive, VAT shown separately.'
+      properties:
+        channel:
+          $ref: '#/components/schemas/ChannelEnum'
+        driverName:
+          type: string
+        net:
+          type: string
+        vat:
+          type: string
+      required:
+      - channel
+      - net
+      - vat
+    RoleEnum:
+      enum:
+      - picker
+      - manager
+      type: string
+      description: |-
+        * `picker` - Picker
+        * `manager` - Manager
+    ScanRequest:
+      type: object
+      properties:
+        barcode:
+          type: string
+          minLength: 1
+          maxLength: 64
+        clientUuid:
+          type: string
+          format: uuid
+      required:
+      - barcode
+      - clientUuid
+    ScanResponse:
+      type: object
+      properties:
+        accepted:
+          type: boolean
+        multiplier:
+          type: integer
+        qtyPicked:
+          type: integer
+        qtyRequired:
+          type: integer
+        positionStatus:
+          type: string
+        orderCompleted:
+          type: boolean
+      required:
+      - accepted
+      - multiplier
+      - orderCompleted
+      - positionStatus
+      - qtyPicked
+      - qtyRequired
+    Shift:
+      type: object
+      properties:
+        id:
+          type: integer
+        clockedInAt:
+          type: string
+        clockedOutAt:
+          type: string
+          nullable: true
+      required:
+      - clockedInAt
+      - clockedOutAt
+      - id
+    ShiftResponse:
+      type: object
+      properties:
+        shift:
+          allOf:
+          - $ref: '#/components/schemas/Shift'
+          nullable: true
+      required:
+      - shift
+    ShiftRow:
+      type: object
+      properties:
+        id:
+          type: integer
+        clockedInAt:
+          type: string
+        clockedOutAt:
+          type: string
+          nullable: true
+      required:
+      - clockedInAt
+      - clockedOutAt
+      - id
+    Stats:
+      type: object
+      description: 'BR-51: positions completed, not units.'
+      properties:
+        today:
+          type: integer
+        week:
+          type: integer
+        month:
+          type: integer
+      required:
+      - month
+      - today
+      - week
+    StatusDfcEnum:
+      enum:
+      - vacant
+      - pending
+      - completed
+      - blocked_not_found
+      - blocked_short
+      - return_to_shelf
+      - returned
+      type: string
+      description: |-
+        * `vacant` - Vacant
+        * `pending` - Pending
+        * `completed` - Completed
+        * `blocked_not_found` - Blocked: not found
+        * `blocked_short` - Blocked: insufficient
+        * `return_to_shelf` - Return to shelf
+        * `returned` - Returned
+    StockItem:
+      type: object
+      properties:
+        key:
+          type: string
+        brand:
+          type: string
+        article:
+          type: string
+        itemName:
+          type: string
+        department:
+          $ref: '#/components/schemas/DepartmentEnum'
+        totalStock:
+          type: integer
+        reservedStock:
+          type: integer
+        availableStock:
+          type: integer
+        unitPrice:
+          type: string
+      required:
+      - article
+      - availableStock
+      - brand
+      - department
+      - itemName
+      - key
+      - reservedStock
+      - totalStock
+    StockResponse:
+      type: object
+      properties:
+        total:
+          type: integer
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/StockItem'
+        stockAsOf:
+          type: string
+      required:
+      - items
+      - stockAsOf
+      - total
+    TaskCompleted:
+      type: object
+      properties:
+        id:
+          type: integer
+        status:
+          type: string
+      required:
+      - id
+      - status
+    TeamEnum:
+      enum:
+      - oils
+      - parts
+      type: string
+      description: |-
+        * `oils` - ზეთები
+        * `parts` - ნაწილები
+    TemporaryPassword:
+      type: object
+      description: |-
+        BR-95. **The one response in this API that carries a live credential.**
+
+        It is returned once, to the manager who asked for it, and stored nowhere in
+        a readable form. There is no endpoint that reads it back — losing it means
+        resetting again, which is cheap and is the right trade against keeping a
+        password somewhere it can be looked up.
+      properties:
+        password:
+          type: string
+      required:
+      - password
+    TypeEnum:
+      enum:
+      - not_found
+      - insufficient_qty
+      type: string
+      description: |-
+        * `not_found` - ვერ მოიძებნა
+        * `insufficient_qty` - არასაკმარისი რაოდენობა
+    UserSummary:
+      type: object
+      properties:
+        id:
+          type: integer
+        fullName:
+          type: string
+        role:
+          $ref: '#/components/schemas/RoleEnum'
+        team:
+          nullable: true
+          oneOf:
+          - $ref: '#/components/schemas/TeamEnum'
+          - $ref: '#/components/schemas/NullEnum'
+      required:
+      - fullName
+      - id
+      - role
+      - team
+    WebhookAccepted:
+      type: object
+      description: '`status` is `accepted` for new work, `duplicate` when 1C is replaying.'
+      properties:
+        status:
+          $ref: '#/components/schemas/WebhookAcceptedStatusEnum'
+        orderId:
+          type: integer
+          nullable: true
+        article:
+          type: string
+          nullable: true
+      required:
+      - status
+    WebhookAcceptedStatusEnum:
+      enum:
+      - accepted
+      - duplicate
+      - ignored
+      type: string
+      description: |-
+        * `accepted` - accepted
+        * `duplicate` - duplicate
+        * `ignored` - ignored
+    WriteOffRequest:
+      type: object
+      properties:
+        comment:
+          type: string
+          maxLength: 2000
+      required:
+      - comment
+  securitySchemes:
+    cookieAuth:
+      type: apiKey
+      in: cookie
+      name: wms_session

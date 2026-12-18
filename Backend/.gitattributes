@@ -1,0 +1,6 @@
+# Docker reads these on Linux. A Windows checkout that converts them to CRLF
+# leaves stray carriage returns inside RUN commands, and the failure surfaces
+# as a command not found for a command that is plainly there.
+Dockerfile text eol=lf
+.dockerignore text eol=lf
+*.sh text eol=lf

@@ -1,0 +1,14 @@
+# Node dependencies, in every workspace folder.
+#
+# `manager/` and `picker/` each ignore their own already. This covers the two
+# nothing here did: the workspace root and `shared/`, which were only ever
+# ignored by the parent repository's .gitignore — and a parent's .gitignore does
+# not reach into a submodule. Splitting this out took the rule away without
+# anything failing; the folders simply appeared as untracked.
+node_modules/
+
+# Editor and OS noise, for the same reason.
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/

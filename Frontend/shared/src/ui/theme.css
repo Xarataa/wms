@@ -1,0 +1,414 @@
+/*
+ * the client's palette. One file, imported by both applications' `globals.css`.
+ *
+ * The logo is four colours and no more: **black**, **white**, a **bright
+ * neutral grey**, and a **red** that appears only as accent stripes. This file
+ * makes the applications agree with it.
+ *
+ * Three rules follow from the logo, and the third is the one that constrains
+ * everything:
+ *
+ * 1. **Black is the primary action**, not red. The logo is overwhelmingly
+ *    black, and the alternative is dangerous rather than merely loud — see
+ *    below.
+ * 2. **Grey is neutral, not blue.** Tailwind's `slate` is a blue-tinted grey
+ *    and was the app's grey throughout; every screen now uses `neutral`, which
+ *    is the untinted one. Renamed rather than redefined, because a colour named
+ *    `slate` that is not slate is the same trap as a `sky` that renders red.
+ * 3. **Red keeps its meaning.** BR-84 makes a full-screen red flash the
+ *    scanner's rejection signal, and doc 05 §2.2 calls that the app's primary
+ *    feedback channel. A red *Start* button on the screen before it would put
+ *    the warehouse's stop colour on its go control. So red stays what it
+ *    already was — rejection, write-off, danger — and is borrowed for brand
+ *    accent only where nothing can be confused for a warning: the focus ring,
+ *    the active navigation marker, links, and the wordmark's own stripes.
+ *
+ * What changes below is the **hue**, not the meaning: Tailwind's stock red is a
+ * cooler brick, and this ramp is the client's. Every existing `red-*` class therefore
+ * comes out in the company's red without a single one of them being touched,
+ * and red still means red.
+ *
+ * Contrast is checked, not assumed. Doc 05 §6 requires **two** numbers, not
+ * one: 4.5:1 for text and 3:1 for the boundary of an interactive control — see
+ * `--color-control-edge` below for what reading it as a single number cost. On
+ * white,
+ * `red-700` is 6.4:1 and carries text; `red-600` is 4.4:1 and carries fills,
+ * rules and rings but never small text. White on `red-700` is 6.4:1, which is
+ * what the danger buttons use.
+ */
+
+@theme {
+  /*
+   * The grey for secondary text, two per cent darker than Tailwind's.
+   *
+   * Not a preference. `neutral-500` on a `neutral-100` panel — muted text
+   * inside a grey box, which several screens do — is 4.35:1 at stock, under doc
+   * 05 §6's 4.5:1 floor, where the blue-tinted grey this palette replaced
+   * scraped past at 4.75:1. Dropping it to `#6e6e6e` puts that pairing at
+   * 4.73:1 and plain text on white at 5.1:1, and fixes every instance at once
+   * rather than one screen at a time.
+   */
+  --color-neutral-500: #6e6e6e;
+
+  --color-red-50: #fdf3f3;
+  --color-red-100: #fbe3e4;
+  --color-red-200: #f7c7c9;
+  --color-red-300: #f09da1;
+  --color-red-400: #e86870;
+  --color-red-500: #e03840;
+  /* the client red, off the logo. Fills, rules and rings. */
+  --color-red-600: #e31e24;
+  /* The text and button weight of the same red. */
+  --color-red-700: #bb141a;
+  --color-red-800: #9a1418;
+  --color-red-900: #7f171a;
+  --color-red-950: #450a0b;
+}
+
+/* ==================================================================
+ * The shared UI layer's tokens.
+ *
+ * **These are live.** The paragraph here used to say "nothing below is
+ * consumed yet" — true on the day the block landed, when every value
+ * was a new name and the 43 `amber-*` and 16 `emerald-*` classes on
+ * screen still rendered exactly as before. Both halves of that have
+ * since stopped being true: the components read these tokens, and the
+ * borrowed stock ramps are **gone** — not "~50 sites left to migrate",
+ * which is what doc 08 §2 still said long after the count reached
+ * zero. Every `amber`/`emerald` string left in the tree is prose in a
+ * comment.
+ *
+ * A note about what a file does is a claim with a date on it. This one
+ * outlived its truth by a good margin because nothing re-reads a
+ * comment.
+ * ================================================================== */
+
+@theme {
+  /*
+   * Semantic state, in the client's hues rather than Tailwind's.
+   *
+   * `amber` and `emerald` are borrowed stock. These are matched to the
+   * red above, so a row carrying all three does not read as three
+   * different products.
+   *
+   * Separate names rather than a redefinition of `amber-*`, and that
+   * is the whole reason this step is safe: redefining would restyle
+   * every badge in both applications the moment the file saved.
+   *
+   * **`attention` means exactly one thing — a person owes a decision.**
+   * Doc 05 §3.3 puts that at the fifteen-minute mark on a held
+   * position. `Badge`'s `mine` and `warning` tones are the same amber
+   * today, so a position held two minutes and one held twenty look
+   * identical and the documented escalation has no colour to escalate
+   * into. A held position becomes neutral-with-a-name, and this is
+   * what it turns into when it goes stale.
+   *
+   * In the picker's own app yellow still means "mine" (doc 05 §2.2).
+   * This is the manager's view of somebody else's work.
+   *
+   * Contrast on white, measured: `attention-700` 5.95:1, `done-700`
+   * 5.55:1. Both clear doc 05 §6's 4.5:1 floor.
+   */
+  --color-attention-50: #fdf8ec;
+  --color-attention-100: #f9edd0;
+  --color-attention-300: #f0dcae;
+  /*
+   * The amber **card edge**, and it exists because the card-edge sweep never
+   * reached the tinted cards.
+   *
+   * `160b846` moved card edges from `neutral-200` to `neutral-300` on the rule
+   * that an edge is measured against the page it sits on, not against white.
+   * It swept `border-neutral-*` and stopped there — so the tinted cards kept
+   * their `-300` tints, which are much lighter values of much lighter hues.
+   * Measured on the running app against the manager's `#fafafa`:
+   *
+   *     neutral card edge   #d4d4d4   1.420   ← the corrected weight
+   *     red card edge       #f7c7c9   1.440   ← already there, left alone
+   *     attention edge      #f0dcae   1.294   ← the one that was missed
+   *
+   * Which left the **attention** card — the one surface doc 08 §2 reserves for
+   * "a person owes a decision, and nothing else is amber" — with the faintest
+   * edge in either application, fainter than the neutral cards around it. The
+   * system's most loaded surface was its least defined one.
+   *
+   * `#ead29b` measures **1.418** against that same page: the neutral card's
+   * weight, matched rather than exceeded. The fill is what says this card is
+   * different; the edge only has to say it is a card, and a heavier one would
+   * draw a box where the others have a line.
+   */
+  --color-attention-400: #ead29b;
+  --color-attention-500: #d9a02a;
+  /* Fills, rules and rings. */
+  --color-attention-600: #c2820b;
+  /* The text weight of the same amber. */
+  --color-attention-700: #8a5a06;
+  --color-attention-900: #5a3a04;
+
+  --color-done-50: #edf7f3;
+  --color-done-100: #d6ece2;
+  --color-done-300: #b6ddcd;
+  --color-done-500: #10a97a;
+  --color-done-600: #059669;
+  --color-done-700: #047857;
+  --color-done-900: #04513c;
+
+  /*
+   * The edge of a control, and it is a rule rather than a shade.
+   *
+   * Doc 05 §6 asks for 4.5:1 and for a long time that was read as one number.
+   * It is two. **4.5:1 is WCAG 1.4.3 and governs text; 3:1 is WCAG 1.4.11 and
+   * governs the boundary of an interactive component** — the ring around an
+   * input, a secondary button, a segmented track. The half that was written
+   * down was enforced rigorously and the half that was not was enforced
+   * nowhere: every control in both applications drew at `neutral-300`, which
+   * measures **1.42:1 to 1.48:1** against the ground behind it.
+   *
+   * `#8a8a8a` is not a preference either. It is the **lightest** value that
+   * clears 3:1 on all three grounds a control sits on, so the applications
+   * stay as light as the rule permits rather than as dark as caution would
+   * make them:
+   *
+   *     against #ffffff (inside a card)   3.45:1
+   *     against #fafafa (manager page)    3.31:1
+   *     against #f5f5f5 (picker page)     3.17:1
+   *
+   * The next step up the neutral ramp does not do it — `neutral-400` is
+   * 2.31:1 at worst — and the step after overshoots, which is why this is its
+   * own token. `#8f8f8f` was tried first and reaches 2.97:1 on the picker's
+   * ground: close enough to look right and still a failure, which is the whole
+   * argument for computing it rather than choosing it.
+   *
+   * **This is for controls, not for surfaces.** A card edge is decoration and
+   * 1.4.11 does not reach it, so cards stay on `neutral-300` and the rule in
+   * doc 08 §2 about which grey a line gets is untouched. The card sweep
+   * over-reached into these files once already (§3.9); this is the same
+   * boundary walked from the other side.
+   */
+  --color-control-edge: #8a8a8a;
+
+  /*
+   * Radius, with a job each.
+   *
+   * Four values already appear across the two applications —
+   * `rounded-lg` 63 times, `md` 22, `xl` 13, `full` 13 — and nothing
+   * says which belongs where, so a card is `lg` on one screen and `xl`
+   * on the next. Same four shapes, now with a rule.
+   *
+   * `full` stays Tailwind's and keeps one meaning: a pill is a number.
+   */
+  --radius-control: 0.5rem;
+  --radius-surface: 0.75rem;
+  --radius-overlay: 1rem;
+
+  /*
+   * The type scale, named by the job rather than the size.
+   *
+   * `text-sm` appears **158 times** across the two applications, which is
+   * another way of saying there is no scale: one size does the work of a label,
+   * a table cell, a paragraph and a timestamp, and nothing on a screen can be
+   * more or less important than anything else. These are seven roles, and a
+   * name is harder to reach for carelessly than a number.
+   *
+   * `body` is 15 px rather than Tailwind's 14. Georgian carries more detail per
+   * glyph than Latin and 14 px is tight for it — doc 05 §6 asks for a visual
+   * review in both languages, and this is what that review keeps returning. It
+   * costs about one row per screenful on the dense tables, which is the trade
+   * doc 05 §3.1 leaves to judgement rather than fixing.
+   *
+   * Line heights travel with the sizes for the reason `--control-leading`
+   * exists: an arbitrary `text-[…]` sets only the size, and leading inherited
+   * from whatever the parent happens to be is not a decision.
+   */
+  /*
+   * An eighth role, and it exists because doc 05 §2.7 asks for it by number.
+   *
+   * The scan screen's count — `5 / 12` — is specified at **48 px and as the
+   * largest thing on the screen**, because it is what a picker checks between
+   * one bottle and the next with a four-litre bottle in the other hand. The
+   * seven roles stop at `display`'s 32 px, so this had been an off-scale
+   * `text-5xl` since the screen was written: the one number in either
+   * application that the type scale could not express.
+   *
+   * Named for its job like the rest. There is exactly one of these in the app
+   * and there should never be a second — a screen with two largest things has
+   * neither.
+   */
+  --text-count: 3rem;
+  --text-count--line-height: 1;
+
+  --text-display: 2rem;
+  --text-display--line-height: 1.15;
+  --text-title: 1.25rem;
+  --text-title--line-height: 1.3;
+  --text-heading: 1rem;
+  --text-heading--line-height: 1.4;
+  /* The picker's default: read at arm's length. */
+  --text-body-lg: 1.0625rem;
+  --text-body-lg--line-height: 1.6;
+  /* The manager's default. */
+  --text-body: 0.9375rem;
+  --text-body--line-height: 1.6;
+  --text-label: 0.8125rem;
+  --text-label--line-height: 1.45;
+  --text-meta: 0.75rem;
+  --text-meta--line-height: 1.4;
+}
+
+/*
+ * Density, and it has to live outside `@theme`.
+ *
+ * `@theme` values are static: they generate utilities at build time
+ * and cannot vary between two documents. Density has to cascade off an
+ * attribute on `<html>`, because that is the entire idea — one
+ * component, two sizes, decided by the application it renders in
+ * rather than by a prop every caller has to remember.
+ *
+ * `Button` carries three sizes today and a comment reading **"never
+ * use `sm` in the picker app"**. A comment is not a constraint. Once
+ * the controls read these, a 36 px button cannot reach a phone,
+ * because nothing in the picker app is able to ask for one.
+ *
+ * Compact is the manager's desk: mouse, keyboard, dense tables.
+ * Touch is doc 05 §2.2: a 56 px floor, 72 px for the primary action,
+ * one hand on the phone and a four-litre bottle in the other.
+ */
+/*
+ * The two values per density are taken from what the screens already do, so
+ * adopting them moves nothing.
+ *
+ * Counted across both applications: the manager has 38 buttons at `sm` (36 px)
+ * and one at `md` (56 px, the sign-in submit); the picker has 12 at `lg`
+ * (72 px) and 7 at `md` (56 px). So `sm → --control-h` and `md → --control-h-lg`
+ * in the manager, `md → --control-h` and `lg → --control-h-lg` in the picker,
+ * and every button in both applications keeps the height it has today.
+ *
+ * The overlap is the useful part rather than a coincidence: **the manager's
+ * primary action and the picker's smallest control are the same 56 px.** A
+ * table control shrinks to 36 on a desk; nothing shrinks on a phone.
+ */
+:root {
+  --control-h: 2.25rem;
+  --control-px: 0.75rem;
+  --control-text: 0.875rem;
+  /*
+   * Line height travels with the size, and it has to be said out loud.
+   *
+   * `text-sm` set a font size *and* a line height together; an arbitrary
+   * `text-[length:…]` sets only the size, so without this a control inherits
+   * whatever leading its parent happens to have. On the orders table that is
+   * invisible — the table is `text-sm`, so the number matched by accident —
+   * and on a screen that is not, a button would silently grow.
+   */
+  --control-leading: 1.25rem;
+
+  --control-h-lg: 3.5rem;
+  --control-px-lg: 1.25rem;
+  --control-text-lg: 1rem;
+  --control-leading-lg: 1.5rem;
+
+  /* `Field` is 44 px on the desk today (`min-h-11`) and stays there. */
+  --field-h: 2.75rem;
+  --row-py: 0.625rem;
+
+  /*
+   * The floor, and it is the one dimension here that is not a size.
+   *
+   * Every other token above answers "how tall is this kind of thing". This one
+   * answers "how small may a pressable thing ever be", which is WCAG 2.2
+   * §2.5.8: **24×24 CSS px**. The two are not the same question, and the gap
+   * between them is where six controls in the manager app ended up at 18.8 px —
+   * `text-label` on 1.45 leading and no height of their own. Nothing was wrong
+   * with the density scale; nothing was consulting it.
+   *
+   * Almost everything pressable should still take `--control-h`. This exists
+   * for the case where that would be wrong: a pill in a dense table, where the
+   * control has a non-interactive twin beside it — `Badge` is `px-2 py-0.5`
+   * and lands at 20.8 px — and jumping the pressable one to 36 would read as a
+   * defect rather than as an affordance. 24 px is close enough to keep them one
+   * family and is exactly the floor.
+   *
+   * **Deliberately absent from the touch block below**, which is why it sits
+   * apart from its neighbours here. A floor that moves is not a floor, and the
+   * picker has no use for it in any case: nothing in that application is under
+   * 56 px, because nothing in it is able to ask for less.
+   */
+  --target-min: 1.5rem;
+}
+
+[data-density="touch"] {
+  --control-h: 3.5rem;
+  --control-px: 1.25rem;
+  --control-text: 1rem;
+  --control-leading: 1.5rem;
+
+  --control-h-lg: 4.5rem;
+  --control-px-lg: 1.5rem;
+  --control-text-lg: 1.125rem;
+  --control-leading-lg: 1.75rem;
+
+  /*
+   * 56, not the 44 the phone renders today.
+   *
+   * `Field` is `min-h-11` for both applications, so the picker's sign-in and
+   * password inputs are 44 px — **under doc 05 §2.2's 56 px floor**, on the one
+   * device the floor was written for. Nobody chose that; it is what a shared
+   * component with a single hard-coded height does when only one of its two
+   * callers was in mind. This is the first thing density fixes rather than
+   * preserves.
+   */
+  --field-h: 3.5rem;
+  --row-py: 1rem;
+}
+
+/*
+ * Motion, for somebody who has asked the operating system for less of it.
+ *
+ * There was none of this anywhere, and the honest thing to say first is that
+ * the exposure is small: three animations in two applications. What follows is
+ * therefore short on purpose, and the reason it exists at all is that closing a
+ * category while it is three lines wide is cheaper than finding it later at
+ * thirty — the same argument the density block above makes about button sizes.
+ *
+ * **This is not the usual reset**, and the difference is deliberate. The widely
+ * copied version kills every transition and animation in the document. That
+ * treats a colour fade as if it were a parallax, and WCAG 2.3.3 does not: the
+ * thing being asked about is *motion* — something crossing the screen or
+ * spinning — not a change of paint. The six `transition-colors` and the one
+ * `transition-opacity` in this codebase move nothing and are left alone; a
+ * button that changes colour instantly on hover feels broken and helps nobody.
+ *
+ * Unlayered on purpose. Tailwind 4 emits its utilities inside
+ * `@layer utilities`, and an unlayered rule beats a layered one whatever the
+ * source order — so these hold without `!important` and without depending on
+ * where this file is imported.
+ */
+@media (prefers-reduced-motion: reduce) {
+  /*
+   * The spinner slows; it does not stop.
+   *
+   * `Button` carries the argument already: the two states people get wrong are
+   * "pressed twice" and "looks dead", and a busy button whose spinner is frozen
+   * is the second one. It is the only signal that a claim or a scan is in
+   * flight. 2.4s is still plainly turning at a glance and is well outside the
+   * range that reads as spinning-fast.
+   *
+   * Both sites are the same mark: `Spinner`, and the one `Button` draws inline
+   * while `busy`.
+   */
+  .animate-spin {
+    animation-duration: 2.4s;
+  }
+
+  /*
+   * The skeleton settles instead of breathing.
+   *
+   * `skeletonBar` is `bg-neutral-200`, so with the animation off it is a solid
+   * grey bar — which is what it is drawing anyway. Nothing is lost: a
+   * placeholder reads as a placeholder because it is a blank shape where text
+   * belongs, not because it pulses. This one is safe to stop outright where the
+   * spinner is not.
+   */
+  .animate-pulse {
+    animation: none;
+  }
+}

@@ -1,0 +1,64 @@
+{% comment %}
+The BR-43 print layout. Kept deliberately plain: it has to reconcile line by
+line against a 1C printout, so it mirrors that document's shape rather than
+inventing a nicer one.
+{% endcomment %}
+<meta charset="utf-8">
+<style>
+  @page { size: A4; margin: 14mm; }
+  body { font-family: "DejaVu Sans", "Sylfaen", sans-serif; font-size: 10pt; color: #111; }
+  h1 { font-size: 15pt; margin: 0 0 2mm; }
+  .period { color: #555; margin-bottom: 6mm; }
+  table { width: 100%; border-collapse: collapse; margin-bottom: 6mm; }
+  th, td { border: 1px solid #bbb; padding: 1.5mm 2mm; text-align: left; }
+  th { background: #f2f2f2; font-weight: normal; }
+  td.num, th.num { text-align: right; }
+  .totals td { font-weight: bold; }
+</style>
+
+<h1>ანგარიში — the client</h1>
+<div class="period">{{ report.from }} — {{ report.to }}</div>
+
+<table>
+  <tr><th>დასრულებული შეკვეთები</th><td class="num">{{ report.completedOrders }}</td></tr>
+  <tr><th>გაყიდული ერთეულები</th><td class="num">{{ report.itemsSold }}</td></tr>
+  {# BR-88. On the paper too, so the printout and the screen agree. #}
+  <tr><th>სკანირების გარეშე</th><td class="num">{{ report.manuallyCompleted.units }} ({{ report.manuallyCompleted.positions }} პოზიცია)</td></tr>
+</table>
+
+<h2>შემოსავალი არხების მიხედვით</h2>
+<table>
+  <tr>
+    <th>არხი</th><th>მძღოლი</th>
+    <th class="num">თანხა (დღგ-ით)</th><th class="num">მათ შორის დღგ</th>
+  </tr>
+  {% for row in report.revenueByChannel %}
+  <tr>
+    <td>{{ row.channel }}</td>
+    <td>{{ row.driverName|default:"—" }}</td>
+    <td class="num">{{ row.net }}</td>
+    <td class="num">{{ row.vat }}</td>
+  </tr>
+  {% empty %}
+  <tr><td colspan="4">ამ პერიოდში დასრულებული შეკვეთა არ არის.</td></tr>
+  {% endfor %}
+</table>
+
+<h2>მოძრაობა არტიკულების მიხედვით</h2>
+<table>
+  <tr>
+    <th>არტიკული</th><th>დასახელება</th>
+    <th class="num">გაცემული</th>
+    <th class="num">დაბრუნებული (ვარგისი)</th>
+    <th class="num">დაზიანებული</th>
+  </tr>
+  {% for row in report.movements %}
+  <tr>
+    <td>{{ row.article }}</td>
+    <td>{{ row.itemName }}</td>
+    <td class="num">{{ row.qtySent }}</td>
+    <td class="num">{{ row.qtyReturnedGood }}</td>
+    <td class="num">{{ row.qtyFlawed }}</td>
+  </tr>
+  {% endfor %}
+</table>

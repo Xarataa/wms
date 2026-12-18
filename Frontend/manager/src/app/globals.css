@@ -1,0 +1,118 @@
+@import "tailwindcss";
+
+/*
+ * the client's palette — black, white, a bright neutral grey, and the logo's red.
+ * One file for both applications, so the two cannot drift apart. Read it
+ * before changing a colour anywhere: it says which of the four each role gets
+ * and why red is not the primary action.
+ *
+ * Directly under Tailwind's own import because that is where CSS allows an
+ * `@import` to be: after a rule it is dropped, silently, and the palette would
+ * simply be Tailwind's again.
+ */
+@import "../../../shared/src/ui/theme.css";
+
+/*
+ * Tailwind 4 discovers the classes it must generate by scanning source files,
+ * and it starts from this file's own project — skipping `node_modules`, where
+ * the `@wms/shared` workspace link lives. So every class used **only** in
+ * `shared/src/ui/` was absent from the stylesheet.
+ *
+ * It failed silently and asymmetrically, which is what made it hard to see:
+ * The primary button's colour worked, because the sidebar uses it here too;
+ * `bg-red-700` did not — so the write-off button rendered as white text on no
+ * background and looked like a button with no label. Every `Badge` tone was
+ * flat as well. (The colours have since changed to the client's; the failure mode
+ * has not.)
+ */
+@source "../../../shared/src";
+
+@theme inline {
+  --font-sans: var(--font-sans), system-ui, sans-serif;
+  --font-display: var(--font-display), Georgia, "Times New Roman", serif;
+}
+
+/*
+ * No dark mode.
+ *
+ * The scaffold ships a `prefers-color-scheme` block. It is removed rather than
+ * filled in: doc 05 §6 requires contrast of at least 4.5:1 and a visual review
+ * in Georgian and English at every breakpoint, and a second colour scheme
+ * doubles that review for a screen used at a desk under office lighting.
+ * Nobody asked for it. The picker app has a stronger reason to stay light —
+ * doc 05 §2.2's red and green scan flashes are calibrated against a light
+ * background.
+ */
+
+body {
+  font-family: var(--font-sans);
+}
+
+/*
+ * Printing. Doc 05 §3.10 asks for it on the report, which is the one screen
+ * that becomes a piece of paper somebody files or hands to an accountant.
+ *
+ * What the browser does unaided is not close: it prints the sidebar, the
+ * signed-in header and the date-range controls, keeps the 1280 px minimum
+ * width so the right-hand columns fall off the page, and drops every
+ * background colour — which takes the header shading with it and leaves a
+ * table with no visible structure.
+ *
+ * This also gives the report a working PDF everywhere: **Print → Save as PDF**
+ * produces one on any machine, which matters while the server-side PDF needs
+ * libraries that do not exist on Windows.
+ */
+@media print {
+  @page {
+    size: A4 portrait;
+    margin: 14mm;
+  }
+
+  html,
+  body {
+    /* Printers do not honour the screen's minimum width; without this the page
+       is scaled down until the text is unreadable, or clipped. */
+    min-width: 0;
+    background: #fff;
+  }
+
+  /* Ink. Slate-on-white reads as grey wash on paper. */
+  body {
+    color: #000;
+  }
+
+  /* A table split across a page break loses its header, so the reader has to
+     count columns backwards to work out what they are looking at. */
+  table {
+    page-break-inside: auto;
+  }
+
+  thead {
+    display: table-header-group;
+  }
+
+  tr {
+    page-break-inside: avoid;
+  }
+
+  /* Section headings should not sit alone at the foot of a page. */
+  h1,
+  h2 {
+    page-break-after: avoid;
+  }
+
+  a {
+    text-decoration: none;
+  }
+}
+
+/*
+ * Doc 05 §6: full keyboard navigation in the manager app. A visible focus ring
+ * on anything focusable, including rows and cells that take focus in a dense
+ * table. Tailwind's `focus-visible:` utilities cover the components; this is
+ * the floor for everything else.
+ */
+:focus-visible {
+  outline: 2px solid var(--color-red-600);
+  outline-offset: 2px;
+}

@@ -1,0 +1,6 @@
+# node_modules is installed inside the image for Linux. Copying the Windows
+# one in would overwrite it with binaries the container cannot run.
+node_modules/
+**/node_modules/
+**/.next/
+**/out/

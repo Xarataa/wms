@@ -1,0 +1,74 @@
+@import "tailwindcss";
+
+/*
+ * the client's palette — black, white, a bright neutral grey, and the logo's red.
+ * One file for both applications, so the two cannot drift apart. Read it
+ * before changing a colour anywhere: it says which of the four each role gets
+ * and why red is not the primary action.
+ *
+ * Directly under Tailwind's own import because that is where CSS allows an
+ * `@import` to be: after a rule it is dropped, silently, and the palette would
+ * simply be Tailwind's again.
+ */
+@import "../../../shared/src/ui/theme.css";
+
+/*
+ * Tailwind 4 discovers the classes it must generate by scanning source files,
+ * and it starts from this file's own project — skipping `node_modules`, where
+ * the `@wms/shared` workspace link lives. So every class used **only** in
+ * `shared/src/ui/` was absent from the stylesheet.
+ *
+ * It failed silently and asymmetrically, which is what made it hard to see:
+ * The primary button's colour worked, because a screen in this app used it
+ * too; `bg-red-700` did not — so a button rendered as white text on no
+ * background and looked like a button with no label. Every `Badge` tone was
+ * flat as well. (The colours have since changed to the client's; the failure mode
+ * has not.)
+ */
+@source "../../../shared/src";
+
+@theme inline {
+  --font-sans: var(--font-sans), system-ui, sans-serif;
+  --font-display: var(--font-display), Georgia, "Times New Roman", serif;
+}
+
+/*
+ * No dark mode, and here it is a functional decision rather than a preference.
+ *
+ * The scaffold ships a `prefers-color-scheme` block. Doc 05 §2.2 makes the
+ * full-screen green and red scan flash the app's primary feedback channel, and
+ * those two colours are chosen for contrast against a light background. A
+ * phone that had switched itself to dark at dusk would render the same flashes
+ * against near-black, where the red in particular loses much of its urgency —
+ * and the picker would have no idea the app was showing them something weaker
+ * than it showed their colleague standing next to them.
+ */
+
+body {
+  font-family: var(--font-sans);
+}
+
+/*
+ * Pull-to-refresh is off.
+ *
+ * A picker scrolling a list of positions with a bottle in the other hand
+ * overshoots the top constantly, and Chrome's answer is to reload the app.
+ * Mid-pick that reads as a crash. Nothing in this app needs a manual refresh:
+ * every screen polls, and doc 05 §4 makes the server's answer the only state
+ * that counts.
+ */
+html,
+body {
+  overscroll-behavior-y: contain;
+}
+
+/*
+ * Doc 05 §6 asks for a visible focus ring. It matters less here than on the
+ * manager's keyboard-driven tables, but a warehouse phone is not the only
+ * thing that will ever open this — and an invisible focus state is how a
+ * screen-reader user loses their place entirely.
+ */
+:focus-visible {
+  outline: 2px solid var(--color-red-600);
+  outline-offset: 2px;
+}

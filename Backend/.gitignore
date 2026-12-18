@@ -1,0 +1,39 @@
+# Python-generated files
+__pycache__/
+*.py[oc]
+build/
+dist/
+wheels/
+*.egg-info
+
+# Virtual environments
+.venv
+
+# Local configuration
+.env
+
+# The database and its backups. `uv.lock` is committed; data never is.
+*.sqlite3
+*.sqlite3-wal
+*.sqlite3-shm
+backups/
+
+# Photos (doc 02 §11: on disk, never in the database, never in git)
+media/
+
+# `collectstatic` output. Generated at deploy time (deploy/README.md), so
+# committing it means hundreds of Django's own admin files in every diff.
+staticfiles/
+
+# Application logs, when LOG_FILE is set. Production writes to journald.
+log/
+*.log
+
+# The fake 1C keeps its state outside the WMS database (doc 02 §6)
+fake_1c.json
+
+# Test and coverage output
+.pytest_cache/
+.coverage
+htmlcov/
+.ruff_cache/

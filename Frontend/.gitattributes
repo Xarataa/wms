@@ -1,0 +1,15 @@
+# Docker reads these on Linux. A Windows checkout that converts them to CRLF
+# leaves stray carriage returns inside RUN commands, and the failure surfaces
+# as a command not found for a command that is plainly there.
+#
+# The same file exists in the backend submodule and in the parent, and its
+# absence here was not a decision — it was missed when this directory became a
+# submodule of its own (85f5a39). The blob stored in git is LF either way, so
+# nothing looked wrong on a machine that already had a working copy; but
+# `core.autocrlf=true` is the Git for Windows default, and with no rule to
+# override it every fresh clone on Windows wrote this Dockerfile back out as
+# CRLF. The parent's copy of this file protects the parent's Dockerfiles, not
+# this repository's — .gitattributes does not cross a submodule boundary.
+Dockerfile text eol=lf
+.dockerignore text eol=lf
+*.sh text eol=lf

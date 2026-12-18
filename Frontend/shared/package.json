@@ -1,0 +1,39 @@
+{
+  "name": "@wms/shared",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Types, API client, i18n, money and time formatting, UI primitives. Doc 05 \u00a71.",
+  "type": "module",
+  "exports": {
+    "./api": "./src/api/index.ts",
+    "./types": "./src/types/index.ts",
+    "./i18n": "./src/i18n/index.ts",
+    "./i18n/provider": "./src/i18n/provider.tsx",
+    "./lib": "./src/lib/index.ts",
+    "./ui": "./src/ui/index.ts"
+  },
+  "scripts": {
+    "types:generate": "openapi-typescript src/types/openapi.yml -o src/types/api.d.ts",
+    "types:check": "node scripts/check-types-fresh.mjs",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "lint": "eslint src",
+    "types:sync": "node scripts/sync-from-backend.mjs && pnpm types:generate"
+  },
+  "dependencies": {
+    "@tanstack/react-query": "^5.90.5"
+  },
+  "peerDependencies": {
+    "react": "^19.0.0"
+  },
+  "devDependencies": {
+    "@types/node": "^20",
+    "@types/react": "^19",
+    "eslint": "^9",
+    "openapi-typescript": "^7.9.1",
+    "typescript": "^5",
+    "vitest": "^3.2.4",
+    "eslint-config-next": "16.3.2"
+  }
+}

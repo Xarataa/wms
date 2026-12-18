@@ -1,0 +1,91 @@
+# Caddy in front of the WMS. Doc 02 §11.
+#
+#   sudo cp deploy/Caddyfile /etc/caddy/Caddyfile
+#   sudo caddy validate --config /etc/caddy/Caddyfile
+#   sudo systemctl reload caddy
+#
+# Caddy does three jobs here: automatic HTTPS, reverse proxy to gunicorn, and
+# static hosting for the two frontends (module 11).
+#
+# Replace `wms.example.ge` with the real domain and `203.0.113.10` with the client's
+# public IP before deploying. Both are marked TODO so a search finds them.
+
+wms.example.ge {                            # TODO: real domain
+
+	encode zstd gzip
+
+	# BR-66, doc 02 §11. The shared secret is the primary control; this is the
+	# second one. If the client's IP is dynamic, delete this block and say so out loud
+	# — a silently removed control is worse than one that was never there.
+	@onec path /api/1c/*
+	handle @onec {
+		@not_ita not remote_ip 203.0.113.10  # TODO: the client's public IP
+		respond @not_ita "forbidden" 403
+		reverse_proxy 127.0.0.1:8000
+	}
+
+	# Django admin is the operator console (users; everything else is
+	# read-only). Office network only. `/admin` without a slash must match
+	# too, or Caddy serves the picker and the panel looks missing.
+	@admin path /admin /admin/*
+	handle @admin {
+		@not_office not remote_ip 192.168.0.0/16 10.0.0.0/8  # TODO: real office range
+		respond @not_office "forbidden" 403
+		reverse_proxy 127.0.0.1:8000 {
+			header_up X-Forwarded-Proto {scheme}
+			header_up X-Real-IP {remote_host}
+		}
+	}
+
+	handle /api/* {
+		reverse_proxy 127.0.0.1:8000 {
+			# `prod.py` sets SECURE_PROXY_SSL_HEADER to trust exactly this.
+			# Without it Django sees plain HTTP behind the proxy and
+			# SECURE_SSL_REDIRECT loops forever.
+			header_up X-Forwarded-Proto {scheme}
+			header_up X-Real-IP {remote_host}
+		}
+	}
+
+	handle /static/* {
+		root * /srv/wms
+		file_server
+	}
+
+	# --- the two frontends, module 11 ---------------------------------------
+	# Both are Next.js static exports (`output: "export"`) — plain files, no Node
+	# process on this machine. A single order is addressed `/orders?id=10002`
+	# rather than `/orders/10002`, because a static export can only emit pages it
+	# can name at build time and order ids are not knowable then.
+
+	handle /manager/* {
+		# The manager is built with `basePath: "/manager"`, so every URL it emits
+		# already carries the prefix. Strip it here or Caddy looks for
+		# `/srv/wms/frontend/manager/manager/...` and serves 404s for every
+		# script the page needs.
+		uri strip_prefix /manager
+		root * /srv/wms/frontend/manager
+		# `trailingSlash: true` means each route is its own `index.html`, so a
+		# real file exists for every page. The final fallback catches a URL that
+		# was never built.
+		try_files {path} {path}/index.html /index.html
+		file_server
+	}
+
+	handle {
+		root * /srv/wms/frontend/picker
+		# The service worker must never be served stale, or an installed PWA
+		# can pin itself to an old build and never update.
+		@sw path /sw.js /service-worker.js
+		header @sw Cache-Control "no-cache"
+		try_files {path} {path}/index.html /index.html
+		file_server
+	}
+
+	log {
+		output file /var/log/caddy/wms.log
+		format json
+		# Doc 02 §11: 14 days, matching the application logs.
+		roll_keep_for 336h
+	}
+}

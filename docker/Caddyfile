@@ -1,0 +1,75 @@
+# Caddy for local Docker. The production original is Backend/deploy/Caddyfile.
+#
+# Three differences from production, all deliberate:
+#
+#  1. `:80` and no domain, so there is no certificate to obtain and the whole
+#     thing works offline on a laptop.
+#  2. gunicorn is reached at `api:8000` — a container name, not 127.0.0.1.
+#     Compose resolves it on the private network between the two containers.
+#  3. The IP restrictions on /api/1c/* and /admin/* are gone. They guard a
+#     public machine; here nothing is public, and keeping them would only lock
+#     you out of your own admin page.
+#
+# What is the same, and is the whole point: one address for everything. The
+# browser sees the picker, the manager and the API on a single origin, so
+# logins work and no CORS configuration is involved.
+
+:80 {
+	encode zstd gzip
+
+	handle /api/* {
+		reverse_proxy api:8000 {
+			header_up X-Forwarded-Proto {scheme}
+			header_up X-Real-IP {remote_host}
+		}
+	}
+
+	# `/admin` without a trailing slash is what people type. `/admin/*` does
+	# not match it, and the catch-all below would serve the picker instead —
+	# a login screen that is not Django, so it looks like there is no admin.
+	@admin path /admin /admin/*
+	handle @admin {
+		reverse_proxy api:8000 {
+			header_up X-Forwarded-Proto {scheme}
+			header_up X-Real-IP {remote_host}
+		}
+	}
+
+	# The CSS the admin needs, and **not** a proxy to gunicorn, which was the
+	# bug. The comment here used to say Django serves its own static files in
+	# the dev settings; it does not. `django.contrib.staticfiles` installs that
+	# handler in the `runserver` command, not in the WSGI application, so under
+	# gunicorn every one of these 404'd at any value of DEBUG — and /admin/
+	# rendered as unstyled HTML, which reads as a broken admin rather than as a
+	# missing stylesheet.
+	#
+	# `root * /srv` so that /static/admin/css/base.css resolves to
+	# /srv/static/admin/css/base.css, which is where the volume is mounted. The
+	# same shape as production, where Caddy serves it from disk beside Django.
+	handle /static/* {
+		root * /srv
+		file_server
+	}
+
+	handle /manager/* {
+		uri strip_prefix /manager
+		root * /srv/manager
+		try_files {path} {path}/index.html /index.html
+		file_server
+	}
+
+	handle {
+		root * /srv/picker
+		# An installed PWA that caches its own service worker can pin itself to
+		# an old build and never update again.
+		@sw path /sw.js /service-worker.js
+		header @sw Cache-Control "no-cache"
+		try_files {path} {path}/index.html /index.html
+		file_server
+	}
+
+	log {
+		output stdout
+		format console
+	}
+}

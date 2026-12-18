@@ -1,0 +1,257 @@
+{
+  "ACCOUNT_DEACTIVATED": {
+    "message": "This account is deactivated.",
+    "messageKa": "ეს ანგარიში დეაქტივირებულია.",
+    "status": 403
+  },
+  "ALREADY_CLOCKED_IN": {
+    "message": "You are already clocked in.",
+    "messageKa": "თქვენ უკვე ხართ ცვლაში.",
+    "status": 409
+  },
+  "ALREADY_DISMISSED": {
+    "message": "This item was already found to be undamaged.",
+    "messageKa": "ეს ერთეული უკვე ვარგისად იქნა მიჩნეული.",
+    "status": 409
+  },
+  "ALREADY_RESOLVED": {
+    "message": "This report is already resolved.",
+    "messageKa": "ეს შეტყობინება უკვე დახურულია.",
+    "status": 409
+  },
+  "ALREADY_WRITTEN_OFF": {
+    "message": "This item is already written off.",
+    "messageKa": "ეს ერთეული უკვე ჩამოწერილია.",
+    "status": 409
+  },
+  "ASSIGNEE_CANNOT_PICK_IT": {
+    "message": "{assignedTo} cannot pick anything in this order — it is another team's work.",
+    "messageKa": "{assignedTo} ამ შეკვეთაში ვერაფერს მოაგროვებს — ეს სხვა გუნდის სამუშაოა.",
+    "status": 409
+  },
+  "BARCODE_ALREADY_BOUND": {
+    "message": "This barcode already belongs to article {article}.",
+    "messageKa": "ეს შტრიხკოდი უკვე მიბმულია არტიკულზე {article}.",
+    "status": 409
+  },
+  "CANNOT_DEACTIVATE_SELF": {
+    "message": "You cannot deactivate your own account.",
+    "messageKa": "საკუთარ ანგარიშს ვერ გათიშავთ.",
+    "status": 409
+  },
+  "CANNOT_RESET_SELF": {
+    "message": "Change your own password from your profile instead.",
+    "messageKa": "საკუთარი პაროლი პროფილიდან შეცვალეთ.",
+    "status": 409
+  },
+  "COMMENT_REQUIRED": {
+    "message": "A comment is required.",
+    "messageKa": "კომენტარი სავალდებულოა.",
+    "status": 400
+  },
+  "COMMENT_UNCHANGED": {
+    "message": "This was already forwarded with the same comment. Edit it to send an update.",
+    "messageKa": "უკვე გადაგზავნილია იმავე კომენტარით. განახლების გასაგზავნად შეცვალეთ ტექსტი.",
+    "status": 409
+  },
+  "DUPLICATE_ARTICLE": {
+    "message": "The same article appears twice in this order.",
+    "messageKa": "ერთი და იგივე არტიკული შეკვეთაში ორჯერ გვხვდება.",
+    "status": 409
+  },
+  "FORBIDDEN": {
+    "message": "You are not allowed to do that.",
+    "messageKa": "ამის უფლება არ გაქვთ.",
+    "status": 403
+  },
+  "HOLDING_POSITION": {
+    "message": "Finish or release your current position before clocking out.",
+    "messageKa": "ცვლის დასრულებამდე დაასრულეთ მიმდინარე პოზიცია.",
+    "status": 409
+  },
+  "IDEMPOTENCY_KEY_REQUIRED": {
+    "message": "X-Idempotency-Key is required.",
+    "messageKa": "X-Idempotency-Key სავალდებულოა.",
+    "status": 400
+  },
+  "IMPORT_HAS_REJECTIONS": {
+    "message": "The file has rejected rows; nothing was imported.",
+    "messageKa": "ფაილში არის უარყოფილი სტრიქონები — იმპორტი არ განხორციელდა.",
+    "status": 409
+  },
+  "IMPORT_PLAN_CHANGED": {
+    "message": "The catalogue changed since you checked this file. Check it again before applying.",
+    "messageKa": "ფაილის შემოწმების შემდეგ კატალოგი შეიცვალა. გადაამოწმეთ თავიდან.",
+    "status": 409
+  },
+  "INTERNAL_ERROR": {
+    "message": "Something went wrong.",
+    "messageKa": "დაფიქსირდა შეცდომა.",
+    "status": 500
+  },
+  "INVALID_CREDENTIALS": {
+    "message": "Wrong username or password.",
+    "messageKa": "მომხმარებელი ან პაროლი არასწორია.",
+    "status": 401
+  },
+  "INVALID_SIGNATURE": {
+    "message": "Invalid request signature.",
+    "messageKa": "მოთხოვნის ხელმოწერა არასწორია.",
+    "status": 401
+  },
+  "LAST_MANAGER": {
+    "message": "This is the only manager account left. Create another one first.",
+    "messageKa": "ეს ერთადერთი მენეჯერის ანგარიშია. ჯერ შექმენით სხვა.",
+    "status": 409
+  },
+  "MUST_CHANGE_PASSWORD": {
+    "message": "Change this password before continuing.",
+    "messageKa": "განაგრძობამდე შეცვალეთ პაროლი.",
+    "status": 403
+  },
+  "NON_UTF8_PAYLOAD": {
+    "message": "Send the body as UTF-8. Georgian cannot be represented in {charset}.",
+    "messageKa": "გამოაგზავნეთ UTF-8-ით. ქართული {charset}-ში ვერ ჩაიწერება.",
+    "status": 400
+  },
+  "NOT_AUTHENTICATED": {
+    "message": "Sign in first.",
+    "messageKa": "გაიარეთ ავტორიზაცია.",
+    "status": 401
+  },
+  "NOT_CLOCKED_IN": {
+    "message": "Clock in first.",
+    "messageKa": "ჯერ დაიწყეთ ცვლა.",
+    "status": 403
+  },
+  "NOT_FOUND": {
+    "message": "Not found.",
+    "messageKa": "ვერ მოიძებნა.",
+    "status": 404
+  },
+  "NOT_HOLDER": {
+    "message": "Someone else is collecting this position.",
+    "messageKa": "ამ პოზიციას სხვა აგროვებს.",
+    "status": 403
+  },
+  "NOT_ON_SHIFT": {
+    "message": "You are not clocked in.",
+    "messageKa": "თქვენ ცვლაში არ ხართ.",
+    "status": 409
+  },
+  "NO_BARCODES": {
+    "message": "This product has no barcode in the catalog yet.",
+    "messageKa": "ამ პროდუქტს ჯერ შტრიხკოდი არ აქვს.",
+    "status": 422
+  },
+  "ONEC_UNAVAILABLE": {
+    "message": "1C is unreachable right now.",
+    "messageKa": "1C ამჟამად მიუწვდომელია.",
+    "status": 503
+  },
+  "ORDER_ASSIGNED_TO_OTHER": {
+    "message": "This order is assigned to {assignedTo}.",
+    "messageKa": "ეს შეკვეთა მინიჭებულია: {assignedTo}.",
+    "status": 403
+  },
+  "OVER_QUANTITY": {
+    "message": "This pack is {excess} more than the order requires.",
+    "messageKa": "ეს შეკვრა შეკვეთაზე {excess}-ით მეტია.",
+    "status": 409
+  },
+  "PDF_RENDERER_UNAVAILABLE": {
+    "message": "PDF export is unavailable on this server. The spreadsheet export works.",
+    "messageKa": "PDF-ის ექსპორტი ამ სერვერზე მიუწვდომელია. ცხრილის ექსპორტი მუშაობს.",
+    "status": 501
+  },
+  "PHOTO_PURGED": {
+    "message": "This photo was deleted after {days} days.",
+    "messageKa": "ფოტო წაშლილია {days} დღის შემდეგ.",
+    "status": 410
+  },
+  "PHOTO_REQUIRED": {
+    "message": "A photo is required.",
+    "messageKa": "ფოტო სავალდებულოა.",
+    "status": 400
+  },
+  "PICKER_ALREADY_HOLDING": {
+    "message": "You are already collecting another position.",
+    "messageKa": "თქვენ უკვე გაქვთ აღებული სხვა პოზიცია.",
+    "status": 409
+  },
+  "POSITION_ALREADY_HELD": {
+    "message": "This position is being collected by {holderName}.",
+    "messageKa": "ამ პოზიციას აგროვებს {holderName}.",
+    "status": 409
+  },
+  "POSITION_NOT_CLAIMABLE": {
+    "message": "This position cannot be collected right now.",
+    "messageKa": "ამ პოზიციის აღება ამჟამად შეუძლებელია.",
+    "status": 409
+  },
+  "QTY_IS_ZERO": {
+    "message": "Nothing found is a not-found, not a shortage. Report it on the other tab.",
+    "messageKa": "ვერაფერი იპოვეთ — ეს დეფიციტი არაა. დააფიქსირეთ მეორე ჩანართზე.",
+    "status": 409
+  },
+  "QTY_NOT_SHORT": {
+    "message": "That is not a shortage — the order needs {qtyRequired}. Scan the units instead.",
+    "messageKa": "ეს არაა დეფიციტი — შეკვეთას სჭირდება {qtyRequired}. დაასკანერეთ ერთეულები.",
+    "status": 409
+  },
+  "RATE_LIMITED": {
+    "message": "Too many attempts. Try again later.",
+    "messageKa": "ბევრი მცდელობა. სცადეთ მოგვიანებით.",
+    "status": 429
+  },
+  "READ_ONLY_VIEW": {
+    "message": "The all-items view is read-only.",
+    "messageKa": "ყველა პოზიციის ხედი მხოლოდ სანახავია.",
+    "status": 403
+  },
+  "REASON_REQUIRED": {
+    "message": "A reason is required.",
+    "messageKa": "მიზეზი სავალდებულოა.",
+    "status": 400
+  },
+  "RENUMBER_CYCLE": {
+    "message": "These two articles already point at each other.",
+    "messageKa": "ეს ორი არტიკული უკვე ერთმანეთზე მიუთითებს.",
+    "status": 409
+  },
+  "SCAN_NOT_EDITABLE": {
+    "message": "A completed scan cannot be changed. Correct it in 1C.",
+    "messageKa": "დასრულებული სკანირება არ იცვლება. შეასწორეთ 1C-ში.",
+    "status": 403
+  },
+  "UNKNOWN_BARCODE": {
+    "message": "This barcode is not in the catalog.",
+    "messageKa": "ეს შტრიხკოდი კატალოგში არ არის.",
+    "status": 422
+  },
+  "UNKNOWN_EVENT_TYPE": {
+    "message": "Unknown event type.",
+    "messageKa": "უცნობი მოვლენის ტიპი.",
+    "status": 400
+  },
+  "VALIDATION_ERROR": {
+    "message": "The request is not valid.",
+    "messageKa": "მოთხოვნა არასწორია.",
+    "status": 400
+  },
+  "WRONG_DEPARTMENT": {
+    "message": "This position belongs to another department.",
+    "messageKa": "ეს პოზიცია სხვა განყოფილებას ეკუთვნის.",
+    "status": 403
+  },
+  "WRONG_PASSWORD": {
+    "message": "The current password is wrong.",
+    "messageKa": "მიმდინარე პაროლი არასწორია.",
+    "status": 400
+  },
+  "WRONG_PRODUCT": {
+    "message": "This barcode belongs to a different product.",
+    "messageKa": "ეს შტრიხკოდი სხვა პროდუქტისაა.",
+    "status": 409
+  }
+}
